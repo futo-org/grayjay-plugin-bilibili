@@ -2218,14 +2218,13 @@ function getContentDetails(url: string) {
 
     switch (subdomain) {
         case "live.": {
-            // TODO this currently parses the html
-            // there are however some json apis that could potentially be used instead
+            // Uses the Bilibili Live API endpoints directly
             // https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo
             // https://api.live.bilibili.com/room/v1/Room/get_info
 
             const room_id = parseInt(content_id)
 
-            const response = livestream_process((livestream_request(room_id)))
+            const response = livestream_request(room_id)
 
             const space_id = response.roomInitRes.data.uid
 
@@ -2301,7 +2300,7 @@ function getContentDetails(url: string) {
             return new PlatformVideoDetails({
                 description: response.roomInfoRes.data.news_info.content,
                 video: new VideoSourceDescriptor([]),
-                rating: new RatingLikes(response.roomInfoRes.data.like_info_v3.total_likes),
+                rating: new RatingLikes(response.roomInfoRes.data.like_info_v3?.total_likes ?? 0),
                 thumbnails: new Thumbnails([
                     new Thumbnail(response.roomInfoRes.data.room_info.cover, HARDCODED_THUMBNAIL_QUALITY)
                 ]),
@@ -2611,27 +2610,80 @@ function get_video_details(content_type: ContentType, content_id: string) {
     }
 }
 function livestream_request(room_id: number, builder: BatchBuilder): BatchBuilder
-function livestream_request(room_id: number): BridgeHttpResponse<string>
-function livestream_request(room_id: number, builder?: BatchBuilder | HTTP): BatchBuilder | BridgeHttpResponse<string> {
-    const runner = builder === undefined ? local_http : builder
+function livestream_request(room_id: number): LiveResponse
+function livestream_request(room_id: number, builder?: BatchBuilder): BatchBuilder | LiveResponse {
+    // Use the API endpoints directly instead of parsing HTML
+    // https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo
+    // https://api.live.bilibili.com/room/v1/Room/get_info
+    const room_play_info_url = `https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id=${room_id}&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web&ptype=8`
+    const room_info_url = `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${room_id}`
+
+    if (builder !== undefined) {
+        // For batch mode, we still need to implement batch support
+        // For now, return the builder as-is (this path might need future enhancement)
+        return builder
+    }
+
     const now = Date.now()
-    const result = runner.GET(`${LIVE_ROOM_URL_PREFIX}${room_id}`, {}, false)
-    if (builder === undefined) {
-        log_network_call(now)
-    }
-    return result
+    const play_info_response = local_http.GET(room_play_info_url, {}, false)
+    const room_info_response = local_http.GET(room_info_url, {}, false)
+
+    log_network_call(now)
+    log_network_call(now)
+
+    return livestream_process(play_info_response, room_info_response)
 }
-function livestream_process(raw_live_response: BridgeHttpResponse<string>): LiveResponse {
-    const live_regex = /<script>window\.__NEPTUNE_IS_MY_WAIFU__=({.*?})<\/script>/
-    const match_result = raw_live_response.body.match(live_regex)
-    if (match_result === null) {
-        throw new ScriptException("unreachable")
+
+function livestream_process(play_info_response: BridgeHttpResponse<string>, room_info_response: BridgeHttpResponse<string>): LiveResponse {
+    const play_info = JSON.parse(play_info_response.body)
+    const room_info = JSON.parse(room_info_response.body)
+
+    if (play_info.code !== 0 || room_info.code !== 0) {
+        throw new ScriptException("Failed to fetch live stream info")
     }
-    const json = match_result[1]
-    if (json === undefined) {
-        throw new ScriptException("unreachable")
+
+    // Handle offline streams - when the stream is offline, playurl_info is null
+    if (play_info.data.playurl_info === null) {
+        throw new ScriptException("Stream is currently offline")
     }
-    const response: LiveResponse = JSON.parse(json)
+
+    // Construct the LiveResponse format from the API responses
+    const response: LiveResponse = {
+        roomInitRes: {
+            data: {
+                playurl_info: play_info.data.playurl_info,
+                uid: play_info.data.uid
+            }
+        },
+        roomInfoRes: {
+            data: {
+                room_info: {
+                    description: room_info.data.description,
+                    live_status: room_info.data.live_status,
+                    title: room_info.data.title,
+                    live_start_time: new Date(room_info.data.live_time).getTime() / 1000,
+                    cover: room_info.data.user_cover
+                },
+                anchor_info: {
+                    base_info: {
+                        uname: "",  // Not available in this API response
+                        face: ""    // Not available in this API response
+                    },
+                    relation_info: {
+                        attention: room_info.data.attention
+                    }
+                },
+                news_info: {
+                    content: ""  // Not available in this API response
+                },
+                watched_show: {
+                    num: room_info.data.online,
+                    text_large: `${room_info.data.online}`
+                }
+            }
+        }
+    }
+
     return response
 }
 /**

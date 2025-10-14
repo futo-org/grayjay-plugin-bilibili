@@ -20,6 +20,7 @@
     "allowUrls": [
         "www.bilibili.com",
         "api.bilibili.com",
+        "api.live.bilibili.com",
         "s1.hdslb.com",
         "live.bilibili.com",
         "s.search.bilibili.com",
