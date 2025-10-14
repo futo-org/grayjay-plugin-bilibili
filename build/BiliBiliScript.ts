@@ -223,19 +223,19 @@ function init_session_info(): State {
 
     const b_nut = create_b_nut()
     const requests: [
-        RequestMetadata<readonly number[]>,
         RequestMetadata<Wbi>,
-        RequestMetadata<FingerSpiResponse>] = [{
-            request: mixin_constant_request,
-            process: process_mixin_constant
-        }, {
+        RequestMetadata<FingerSpiResponse>,
+        RequestMetadata<readonly number[]>] = [{
             request(builder) { return nav_request(false, builder) },
             process: process_wbi_keys
         }, {
             request: cookie_request,
             process(response) { return JSON.parse(response.body) }
+        }, {
+            request: mixin_constant_request,
+            process: process_mixin_constant
         }]
-    const [mixin_constant, { wbi_img_key, wbi_sub_key }, finger_spi_response] = execute_requests(requests)
+    const [{ wbi_img_key, wbi_sub_key }, finger_spi_response, mixin_constant] = execute_requests(requests)
     const buvid3 = finger_spi_response.data.b_3
     const buvid4 = finger_spi_response.data.b_4
 
@@ -287,7 +287,10 @@ function mixin_constant_request(builder?: BatchBuilder | HTTP): BatchBuilder | B
     return result
 }
 function process_mixin_constant(html: BridgeHttpResponse<string>): readonly number[] {
-    const mixin_constant_regex = /function getPictureHashKey\(e\){var t=\[\];return(.*?)\.forEach\(\(function\(r\){e\.charAt\(r\)&&t\.push\(e\.charAt\(r\)\)}\)\),t\.join\(""\)\.slice\(0,32\)}/
+    // Match pattern: array assignment followed by array of numbers with charAt forEach pattern
+    // The pattern looks for: variable=[],array.forEach((function(e){...charAt(e)...}))
+    // This is resilient to variable name changes and extracts just the number array
+    const mixin_constant_regex = /\w+=\[\],(\[\d+(?:,\d+){60,}\])\.forEach\(\(function\(\w+\)\{\w+\.charAt\(\w+\)/
     const mixin_constant_json = html.body.match(mixin_constant_regex)?.[1]
     if (mixin_constant_json === undefined) {
         throw new ScriptException("failed to acquire mixin_constant")
