@@ -62,9 +62,9 @@ import type {
 } from "./types.js"
 
 const PLATFORM = "BiliBili" as const
-const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{12}|av[0-9]{15})(\/|\?|$)/
+const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/
 const PLAYLIST_URL_REGEX = /^https:\/\/(www|space)\.bilibili.com\/(\d+|)(bangumi\/play\/ss|cheese\/play\/ss|medialist\/detail\/ml|festival\/|\/channel\/collectiondetail\?sid=|\/channel\/seriesdetail\?sid=|\/favlist\?fid=|watchlater\/)(\d+|[0-9a-zA-Z]+|.*#\/list)(\/|\?|$)/
-const SPACE_URL_REGEX = /^https:\/\/space\.bilibili\.com\/(\d+)(\/|\?|$)/
+const SPACE_URL_REGEX = /^https:\/\/space\.bilibili\.com\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/m\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/space\/(\d+)(\/|\?|$)/
 
 const VIDEO_URL_PREFIX = "https://www.bilibili.com/video/" as const
 const LIVE_ROOM_URL_PREFIX = "https://live.bilibili.com/" as const
@@ -910,7 +910,10 @@ function format_space_results(space_search_results: SearchResultItem[]): Platfor
             thumbnail: `https:${result.upic}`,
             subscribers: result.fans,
             description: result.usign,
-            url: `${SPACE_URL_PREFIX}${result.mid}`
+            url: `${SPACE_URL_PREFIX}${result.mid}`,
+            links: {
+                'BiliBili': `${SPACE_URL_PREFIX}${result.mid}`
+            }
         })
     })
 }
@@ -992,7 +995,8 @@ function parse_space_url(url: string) {
     if (match_results === null) {
         throw new ScriptException(`malformed space url: ${url}`)
     }
-    const maybe_space_id = match_results[1]
+    // Group 1: space.bilibili.com/ID, Group 3: www.bilibili.com/space/ID, Group 5: m.bilibili.com/space/ID, Group 7: bilibili.tv/lang/space/ID
+    const maybe_space_id = match_results[1] !== undefined ? match_results[1] : (match_results[3] !== undefined ? match_results[3] : (match_results[5] !== undefined ? match_results[5] : match_results[7]))
     if (maybe_space_id === undefined) {
         throw new ScriptException("unreachable regex error")
     }
@@ -2184,6 +2188,16 @@ function parse_content_details_url(url: string) {
     if (regex_match_result === null) {
         throw new ScriptException(`malformed content url: ${url}`)
     }
+
+    // Check if this is a bilibili.tv URL (group 6 will be populated)
+    if (regex_match_result[6] !== undefined) {
+        return {
+            subdomain: "bilibili.tv" as const,
+            content_type: "video/" as const,
+            content_id: regex_match_result[6]
+        }
+    }
+
     const maybe_subdomain: "live." | "t." | "www." | "m." | "" | undefined = regex_match_result[1] as "live." | "t." | "www." | "m." | "" | undefined
     if (maybe_subdomain === undefined) {
         throw new ScriptException("unreachable regex error")
@@ -2334,6 +2348,7 @@ function getContentDetails(url: string) {
         case "www.": return get_video_details(content_type, content_id)
         case "m.": return get_video_details(content_type, content_id)
         case "": return get_video_details(content_type, content_id)
+        case "bilibili.tv": return get_video_details(content_type, content_id)
         default:
             throw assert_exhaustive(subdomain, "unreachable")
     }
@@ -3895,7 +3910,7 @@ function watch_later_request(logged_in: true, builder?: BatchBuilder | HTTP): Ba
 // we should cache them so that when getSubComments is called we don't have to make any networks requests
 function getComments(url: string): CommentPager<BiliBiliCommentContext> {
     const { subdomain, content_type, content_id } = parse_content_details_url(url)
-    const reduced_subdomain = subdomain === "m." || subdomain === "" ? "www." : subdomain
+    const reduced_subdomain = subdomain === "m." || subdomain === "" || subdomain === "bilibili.tv" ? "www." : subdomain
 
     if (reduced_subdomain === "live.") {
         return new CommentPager([], false)
@@ -4707,4 +4722,4 @@ function execute_requests<T, U, V, W, X, Y, Z>(
 console.log(assert_never, log_passthrough)
 // export statements are removed during build step
 // used for unit testing in BiliBiliScript.test.ts
-// export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never }
+ export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never }

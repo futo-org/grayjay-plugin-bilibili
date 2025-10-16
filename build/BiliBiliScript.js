@@ -1,7 +1,7 @@
 const PLATFORM = "BiliBili";
-const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{12}|av[0-9]{15})(\/|\?|$)/;
+const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/;
 const PLAYLIST_URL_REGEX = /^https:\/\/(www|space)\.bilibili.com\/(\d+|)(bangumi\/play\/ss|cheese\/play\/ss|medialist\/detail\/ml|festival\/|\/channel\/collectiondetail\?sid=|\/channel\/seriesdetail\?sid=|\/favlist\?fid=|watchlater\/)(\d+|[0-9a-zA-Z]+|.*#\/list)(\/|\?|$)/;
-const SPACE_URL_REGEX = /^https:\/\/space\.bilibili\.com\/(\d+)(\/|\?|$)/;
+const SPACE_URL_REGEX = /^https:\/\/space\.bilibili\.com\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/m\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/space\/(\d+)(\/|\?|$)/;
 const VIDEO_URL_PREFIX = "https://www.bilibili.com/video/";
 const LIVE_ROOM_URL_PREFIX = "https://live.bilibili.com/";
 const SPACE_URL_PREFIX = "https://space.bilibili.com/";
@@ -796,7 +796,8 @@ function parse_space_url(url) {
     if (match_results === null) {
         throw new ScriptException(`malformed space url: ${url}`);
     }
-    const maybe_space_id = match_results[1];
+    // Group 1: space.bilibili.com/ID, Group 3: www.bilibili.com/space/ID, Group 5: m.bilibili.com/space/ID, Group 7: bilibili.tv/lang/space/ID
+    const maybe_space_id = match_results[1] !== undefined ? match_results[1] : (match_results[3] !== undefined ? match_results[3] : (match_results[5] !== undefined ? match_results[5] : match_results[7]));
     if (maybe_space_id === undefined) {
         throw new ScriptException("unreachable regex error");
     }
@@ -1772,6 +1773,14 @@ function parse_content_details_url(url) {
     if (regex_match_result === null) {
         throw new ScriptException(`malformed content url: ${url}`);
     }
+    // Check if this is a bilibili.tv URL (group 6 will be populated)
+    if (regex_match_result[6] !== undefined) {
+        return {
+            subdomain: "bilibili.tv",
+            content_type: "video/",
+            content_id: regex_match_result[6]
+        };
+    }
     const maybe_subdomain = regex_match_result[1];
     if (maybe_subdomain === undefined) {
         throw new ScriptException("unreachable regex error");
@@ -1905,6 +1914,7 @@ function getContentDetails(url) {
         case "www.": return get_video_details(content_type, content_id);
         case "m.": return get_video_details(content_type, content_id);
         case "": return get_video_details(content_type, content_id);
+        case "bilibili.tv": return get_video_details(content_type, content_id);
         default:
             throw assert_exhaustive(subdomain, "unreachable");
     }
@@ -3220,7 +3230,7 @@ function watch_later_request(logged_in, builder) {
 // we should cache them so that when getSubComments is called we don't have to make any networks requests
 function getComments(url) {
     const { subdomain, content_type, content_id } = parse_content_details_url(url);
-    const reduced_subdomain = subdomain === "m." || subdomain === "" ? "www." : subdomain;
+    const reduced_subdomain = subdomain === "m." || subdomain === "" || subdomain === "bilibili.tv" ? "www." : subdomain;
     if (reduced_subdomain === "live.") {
         return new CommentPager([], false);
     }
