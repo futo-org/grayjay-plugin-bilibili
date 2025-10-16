@@ -62,9 +62,9 @@ import type {
 } from "./types.js"
 
 const PLATFORM = "BiliBili" as const
-const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{12}|av[0-9]{15})(\/|\?|$)/
+const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/
 const PLAYLIST_URL_REGEX = /^https:\/\/(www|space)\.bilibili.com\/(\d+|)(bangumi\/play\/ss|cheese\/play\/ss|medialist\/detail\/ml|festival\/|\/channel\/collectiondetail\?sid=|\/channel\/seriesdetail\?sid=|\/favlist\?fid=|watchlater\/)(\d+|[0-9a-zA-Z]+|.*#\/list)(\/|\?|$)/
-const SPACE_URL_REGEX = /^https:\/\/space\.bilibili\.com\/(\d+)(\/|\?|$)/
+const SPACE_URL_REGEX = /^https:\/\/space\.bilibili\.com\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/m\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/space\/(\d+)(\/|\?|$)/
 
 const VIDEO_URL_PREFIX = "https://www.bilibili.com/video/" as const
 const LIVE_ROOM_URL_PREFIX = "https://live.bilibili.com/" as const
@@ -223,19 +223,19 @@ function init_session_info(): State {
 
     const b_nut = create_b_nut()
     const requests: [
-        RequestMetadata<readonly number[]>,
         RequestMetadata<Wbi>,
-        RequestMetadata<FingerSpiResponse>] = [{
-            request: mixin_constant_request,
-            process: process_mixin_constant
-        }, {
+        RequestMetadata<FingerSpiResponse>,
+        RequestMetadata<readonly number[]>] = [{
             request(builder) { return nav_request(false, builder) },
             process: process_wbi_keys
         }, {
             request: cookie_request,
             process(response) { return JSON.parse(response.body) }
+        }, {
+            request: mixin_constant_request,
+            process: process_mixin_constant
         }]
-    const [mixin_constant, { wbi_img_key, wbi_sub_key }, finger_spi_response] = execute_requests(requests)
+    const [{ wbi_img_key, wbi_sub_key }, finger_spi_response, mixin_constant] = execute_requests(requests)
     const buvid3 = finger_spi_response.data.b_3
     const buvid4 = finger_spi_response.data.b_4
 
@@ -287,7 +287,10 @@ function mixin_constant_request(builder?: BatchBuilder | HTTP): BatchBuilder | B
     return result
 }
 function process_mixin_constant(html: BridgeHttpResponse<string>): readonly number[] {
-    const mixin_constant_regex = /function getPictureHashKey\(e\){var t=\[\];return(.*?)\.forEach\(\(function\(r\){e\.charAt\(r\)&&t\.push\(e\.charAt\(r\)\)}\)\),t\.join\(""\)\.slice\(0,32\)}/
+    // Match pattern: array assignment followed by array of numbers with charAt forEach pattern
+    // The pattern looks for: variable=[],array.forEach((function(e){...charAt(e)...}))
+    // This is resilient to variable name changes and extracts just the number array
+    const mixin_constant_regex = /\w+=\[\],(\[\d+(?:,\d+){60,}\])\.forEach\(\(function\(\w+\)\{\w+\.charAt\(\w+\)/
     const mixin_constant_json = html.body.match(mixin_constant_regex)?.[1]
     if (mixin_constant_json === undefined) {
         throw new ScriptException("failed to acquire mixin_constant")
@@ -907,7 +910,10 @@ function format_space_results(space_search_results: SearchResultItem[]): Platfor
             thumbnail: `https:${result.upic}`,
             subscribers: result.fans,
             description: result.usign,
-            url: `${SPACE_URL_PREFIX}${result.mid}`
+            url: `${SPACE_URL_PREFIX}${result.mid}`,
+            links: {
+                'BiliBili': `${SPACE_URL_PREFIX}${result.mid}`
+            }
         })
     })
 }
@@ -945,6 +951,9 @@ function getChannel(url: string) {
             name: NAME_LOAD_FAILED,
             thumbnail: "",
             url: `${SPACE_URL_PREFIX}${space_id}`,
+            links: {
+                'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
+            }
         })
     }
 
@@ -972,6 +981,9 @@ function getChannel(url: string) {
         subscribers: fan_count_response.data.follower,
         description: space.data.sign,
         url: `${SPACE_URL_PREFIX}${space_id}`,
+        links: {
+            'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
+        }
     })
 
     return is_default_banner ? channel : {
@@ -983,7 +995,8 @@ function parse_space_url(url: string) {
     if (match_results === null) {
         throw new ScriptException(`malformed space url: ${url}`)
     }
-    const maybe_space_id = match_results[1]
+    // Group 1: space.bilibili.com/ID, Group 3: www.bilibili.com/space/ID, Group 5: m.bilibili.com/space/ID, Group 7: bilibili.tv/lang/space/ID
+    const maybe_space_id = match_results[1] !== undefined ? match_results[1] : (match_results[3] !== undefined ? match_results[3] : (match_results[5] !== undefined ? match_results[5] : match_results[7]))
     if (maybe_space_id === undefined) {
         throw new ScriptException("unreachable regex error")
     }
@@ -2175,6 +2188,16 @@ function parse_content_details_url(url: string) {
     if (regex_match_result === null) {
         throw new ScriptException(`malformed content url: ${url}`)
     }
+
+    // Check if this is a bilibili.tv URL (group 6 will be populated)
+    if (regex_match_result[6] !== undefined) {
+        return {
+            subdomain: "bilibili.tv" as const,
+            content_type: "video/" as const,
+            content_id: regex_match_result[6]
+        }
+    }
+
     const maybe_subdomain: "live." | "t." | "www." | "m." | "" | undefined = regex_match_result[1] as "live." | "t." | "www." | "m." | "" | undefined
     if (maybe_subdomain === undefined) {
         throw new ScriptException("unreachable regex error")
@@ -2215,14 +2238,13 @@ function getContentDetails(url: string) {
 
     switch (subdomain) {
         case "live.": {
-            // TODO this currently parses the html
-            // there are however some json apis that could potentially be used instead
+            // Uses the Bilibili Live API endpoints directly
             // https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo
             // https://api.live.bilibili.com/room/v1/Room/get_info
 
             const room_id = parseInt(content_id)
 
-            const response = livestream_process((livestream_request(room_id)))
+            const response = livestream_request(room_id)
 
             const space_id = response.roomInitRes.data.uid
 
@@ -2298,7 +2320,7 @@ function getContentDetails(url: string) {
             return new PlatformVideoDetails({
                 description: response.roomInfoRes.data.news_info.content,
                 video: new VideoSourceDescriptor([]),
-                rating: new RatingLikes(response.roomInfoRes.data.like_info_v3.total_likes),
+                rating: new RatingLikes(response.roomInfoRes.data.like_info_v3?.total_likes ?? 0),
                 thumbnails: new Thumbnails([
                     new Thumbnail(response.roomInfoRes.data.room_info.cover, HARDCODED_THUMBNAIL_QUALITY)
                 ]),
@@ -2326,6 +2348,7 @@ function getContentDetails(url: string) {
         case "www.": return get_video_details(content_type, content_id)
         case "m.": return get_video_details(content_type, content_id)
         case "": return get_video_details(content_type, content_id)
+        case "bilibili.tv": return get_video_details(content_type, content_id)
         default:
             throw assert_exhaustive(subdomain, "unreachable")
     }
@@ -2608,27 +2631,80 @@ function get_video_details(content_type: ContentType, content_id: string) {
     }
 }
 function livestream_request(room_id: number, builder: BatchBuilder): BatchBuilder
-function livestream_request(room_id: number): BridgeHttpResponse<string>
-function livestream_request(room_id: number, builder?: BatchBuilder | HTTP): BatchBuilder | BridgeHttpResponse<string> {
-    const runner = builder === undefined ? local_http : builder
+function livestream_request(room_id: number): LiveResponse
+function livestream_request(room_id: number, builder?: BatchBuilder): BatchBuilder | LiveResponse {
+    // Use the API endpoints directly instead of parsing HTML
+    // https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo
+    // https://api.live.bilibili.com/room/v1/Room/get_info
+    const room_play_info_url = `https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id=${room_id}&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web&ptype=8`
+    const room_info_url = `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${room_id}`
+
+    if (builder !== undefined) {
+        // For batch mode, we still need to implement batch support
+        // For now, return the builder as-is (this path might need future enhancement)
+        return builder
+    }
+
     const now = Date.now()
-    const result = runner.GET(`${LIVE_ROOM_URL_PREFIX}${room_id}`, {}, false)
-    if (builder === undefined) {
-        log_network_call(now)
-    }
-    return result
+    const play_info_response = local_http.GET(room_play_info_url, {}, false)
+    const room_info_response = local_http.GET(room_info_url, {}, false)
+
+    log_network_call(now)
+    log_network_call(now)
+
+    return livestream_process(play_info_response, room_info_response)
 }
-function livestream_process(raw_live_response: BridgeHttpResponse<string>): LiveResponse {
-    const live_regex = /<script>window\.__NEPTUNE_IS_MY_WAIFU__=({.*?})<\/script>/
-    const match_result = raw_live_response.body.match(live_regex)
-    if (match_result === null) {
-        throw new ScriptException("unreachable")
+
+function livestream_process(play_info_response: BridgeHttpResponse<string>, room_info_response: BridgeHttpResponse<string>): LiveResponse {
+    const play_info = JSON.parse(play_info_response.body)
+    const room_info = JSON.parse(room_info_response.body)
+
+    if (play_info.code !== 0 || room_info.code !== 0) {
+        throw new ScriptException("Failed to fetch live stream info")
     }
-    const json = match_result[1]
-    if (json === undefined) {
-        throw new ScriptException("unreachable")
+
+    // Handle offline streams - when the stream is offline, playurl_info is null
+    if (play_info.data.playurl_info === null) {
+        throw new ScriptException("Stream is currently offline")
     }
-    const response: LiveResponse = JSON.parse(json)
+
+    // Construct the LiveResponse format from the API responses
+    const response: LiveResponse = {
+        roomInitRes: {
+            data: {
+                playurl_info: play_info.data.playurl_info,
+                uid: play_info.data.uid
+            }
+        },
+        roomInfoRes: {
+            data: {
+                room_info: {
+                    description: room_info.data.description,
+                    live_status: room_info.data.live_status,
+                    title: room_info.data.title,
+                    live_start_time: new Date(room_info.data.live_time).getTime() / 1000,
+                    cover: room_info.data.user_cover
+                },
+                anchor_info: {
+                    base_info: {
+                        uname: "",  // Not available in this API response
+                        face: ""    // Not available in this API response
+                    },
+                    relation_info: {
+                        attention: room_info.data.attention
+                    }
+                },
+                news_info: {
+                    content: ""  // Not available in this API response
+                },
+                watched_show: {
+                    num: room_info.data.online,
+                    text_large: `${room_info.data.online}`
+                }
+            }
+        }
+    }
+
     return response
 }
 /**
@@ -3834,7 +3910,7 @@ function watch_later_request(logged_in: true, builder?: BatchBuilder | HTTP): Ba
 // we should cache them so that when getSubComments is called we don't have to make any networks requests
 function getComments(url: string): CommentPager<BiliBiliCommentContext> {
     const { subdomain, content_type, content_id } = parse_content_details_url(url)
-    const reduced_subdomain = subdomain === "m." || subdomain === "" ? "www." : subdomain
+    const reduced_subdomain = subdomain === "m." || subdomain === "" || subdomain === "bilibili.tv" ? "www." : subdomain
 
     if (reduced_subdomain === "live.") {
         return new CommentPager([], false)
@@ -4646,4 +4722,4 @@ function execute_requests<T, U, V, W, X, Y, Z>(
 console.log(assert_never, log_passthrough)
 // export statements are removed during build step
 // used for unit testing in BiliBiliScript.test.ts
-export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never }
+ export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never }

@@ -7,7 +7,7 @@
     "sourceUrl": "https://plugins.grayjay.app/Bilibili/BiliBiliConfig.json",
     "repositoryUrl": "https://gitlab.futo.org/videostreaming/plugins/bilibili",
     "scriptUrl": "./BiliBiliScript.js",
-    "version": 27,
+    "version": 28,
     "iconUrl": "./BiliBiliIcon.png",
     "id": "cf8ea74d-ad9b-489e-a083-539b6aa8648c",
     "scriptSignature": "",
@@ -20,6 +20,7 @@
     "allowUrls": [
         "www.bilibili.com",
         "api.bilibili.com",
+        "api.live.bilibili.com",
         "s1.hdslb.com",
         "live.bilibili.com",
         "s.search.bilibili.com",
@@ -36,6 +37,11 @@
 		"userAgent": "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36"
 	},
     "changelog": {
+        "28": [
+            "Fix: extracting mixin_constant;",
+            "Fix: live videos;",
+            "Improvement: add channel URL as a channel link which can be opened externally;"
+        ],
         "27" : [
             "Fix user subscriptions import when the user has more than 20 subscriptions"
         ]

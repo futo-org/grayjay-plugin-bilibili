@@ -239,8 +239,9 @@ export type LiveResponse = {
             }
             readonly watched_show: {
                 readonly num: number
+                readonly text_large?: string
             }
-            readonly like_info_v3: {
+            readonly like_info_v3?: {
                 readonly total_likes: number
             }
         }
