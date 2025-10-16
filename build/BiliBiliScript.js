@@ -721,7 +721,10 @@ function format_space_results(space_search_results) {
             thumbnail: `https:${result.upic}`,
             subscribers: result.fans,
             description: result.usign,
-            url: `${SPACE_URL_PREFIX}${result.mid}`
+            url: `${SPACE_URL_PREFIX}${result.mid}`,
+            links: {
+                'BiliBili': `${SPACE_URL_PREFIX}${result.mid}`
+            }
         });
     });
 }
@@ -753,6 +756,9 @@ function getChannel(url) {
             name: NAME_LOAD_FAILED,
             thumbnail: "",
             url: `${SPACE_URL_PREFIX}${space_id}`,
+            links: {
+                'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
+            }
         });
     }
     // cache results
@@ -777,6 +783,9 @@ function getChannel(url) {
         subscribers: fan_count_response.data.follower,
         description: space.data.sign,
         url: `${SPACE_URL_PREFIX}${space_id}`,
+        links: {
+            'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
+        }
     });
     return is_default_banner ? channel : {
         ...channel, banner: space.data.top_photo

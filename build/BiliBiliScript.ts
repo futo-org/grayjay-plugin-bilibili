@@ -948,6 +948,9 @@ function getChannel(url: string) {
             name: NAME_LOAD_FAILED,
             thumbnail: "",
             url: `${SPACE_URL_PREFIX}${space_id}`,
+            links: {
+                'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
+            }
         })
     }
 
@@ -975,6 +978,9 @@ function getChannel(url: string) {
         subscribers: fan_count_response.data.follower,
         description: space.data.sign,
         url: `${SPACE_URL_PREFIX}${space_id}`,
+        links: {
+            'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
+        }
     })
 
     return is_default_banner ? channel : {
