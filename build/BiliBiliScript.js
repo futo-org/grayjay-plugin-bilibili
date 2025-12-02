@@ -2449,6 +2449,9 @@ function load_video_details(video_id, is_logged_in = false) {
     const cid = local_storage_cache.cid_cache.get(video_id);
     if (cid === undefined) {
         const detail_response = JSON.parse(video_detail_request(video_id).body);
+        if (detail_response.code == -404) {
+            throw new UnavailableException("Invalid video URL or the video has been removed");
+        }
         if (is_logged_in) {
             const requests = [
                 {
@@ -3917,5 +3920,5 @@ function execute_requests(requests) {
 console.log(assert_never, log_passthrough);
 // export statements are removed during build step
 // used for unit testing in BiliBiliScript.test.ts
-// export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never };
+//export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never };
 //# sourceMappingURL=BiliBiliScript.js.map

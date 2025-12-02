@@ -822,6 +822,9 @@ export type SearchResponse = {
 }
 
 export type VideoDetailResponse = {
+
+    readonly code: number
+
     readonly data: {
         readonly View: {
             readonly title: string

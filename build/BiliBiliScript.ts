@@ -2992,6 +2992,11 @@ function load_video_details(video_id: string, is_logged_in: boolean = false): [V
 
     if (cid === undefined) {
         const detail_response: VideoDetailResponse = JSON.parse(video_detail_request(video_id).body)
+
+        if(detail_response.code == -404) {
+            throw new UnavailableException("Invalid video URL or the video has been removed")
+        }
+
         if (is_logged_in) {
             const requests: [RequestMetadata<VideoPlayResponse>, RequestMetadata<SubtitlesMetadataResponse>] = [
                 {
@@ -3011,6 +3016,9 @@ function load_video_details(video_id: string, is_logged_in: boolean = false): [V
 
             return [detail_response, play_response, subtitles_response]
         }
+
+        
+
         const play_response: VideoPlayResponse = JSON.parse(video_play_request(video_id, detail_response.data.View.cid).body)
 
         return [detail_response, play_response]
