@@ -29,7 +29,8 @@
         "d1--ov-gotcha07.bilivideo.com",
         ".bilivideo.com",
         "*.bilivideo.com",
-        "space.bilibili.com"
+        "space.bilibili.com",
+        "b23.tv"
     ],
     "authentication": {
 		"loginUrl": "https://passport.bilibili.com/h5-app/passport/login",
