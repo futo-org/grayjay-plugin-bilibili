@@ -62,7 +62,7 @@ import type {
 } from "./types.js"
 
 const PLATFORM = "BiliBili" as const
-const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/
+const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{7,12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/
 const PLAYLIST_URL_REGEX = /^https:\/\/(www|space)\.bilibili.com\/(\d+|)(bangumi\/play\/ss|cheese\/play\/ss|medialist\/detail\/ml|festival\/|\/channel\/collectiondetail\?sid=|\/channel\/seriesdetail\?sid=|\/favlist\?fid=|watchlater\/)(\d+|[0-9a-zA-Z]+|.*#\/list)(\/|\?|$)/
 const SPACE_URL_REGEX = /^https:\/\/space\.bilibili\.com\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/m\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/space\/(\d+)(\/|\?|$)/
 
@@ -457,7 +457,7 @@ function format_home(home: HomeFeedResponse): PlatformVideo[] {
                     viewCount: item.stat.view,
                     isLive: false,
                     shareUrl: item.uri,
-                    datetime: item.pubdate
+                    datetime: Number(item.pubdate)
                 })]
             }
             case "live": {
@@ -756,7 +756,7 @@ function format_search_results(results: SearchResultItem[]): PlatformVideo[] {
                     viewCount: item.play,
                     isLive: false,
                     shareUrl: url,
-                    datetime: item.pubdate
+                    datetime: Number(item.pubdate)
                 })
             }
             case "live_room": {
@@ -778,7 +778,10 @@ function format_search_results(results: SearchResultItem[]): PlatformVideo[] {
                     isLive: true,
                     shareUrl: url,
                     // TODO assumes China timezone
-                    datetime: (new Date(`${item.live_time} UTC+8`)).getTime() / 1000
+                    datetime: (() => {
+                        const liveTime = new Date(`${item.live_time} UTC+8`).getTime()
+                        return isNaN(liveTime) ? HARDCODED_ZERO : Math.floor(liveTime / 1000)
+                    })()
                 })
             }
             // TODO once the main search results support playlists courses and shows should return playlists
@@ -813,7 +816,7 @@ function format_search_results(results: SearchResultItem[]): PlatformVideo[] {
                     isLive: false,
                     shareUrl: url,
                     // TODO assumes China timezone
-                    datetime: item.pubtime
+                    datetime: Number(item.pubtime)
                 })
             }
             case "media_ft": {
@@ -852,7 +855,7 @@ function format_search_results(results: SearchResultItem[]): PlatformVideo[] {
                     isLive: false,
                     shareUrl: url,
                     // TODO assumes China timezone
-                    datetime: item.pubtime
+                    datetime: Number(item.pubtime)
                 })
             }
             case "bili_user":
@@ -1397,6 +1400,7 @@ function format_space_bangumi(space_courses_response: SpaceBangumiResponse, spac
     )
 
     return space_courses_response.data.list.map(function (season) {
+        const releaseTime = new Date(season.publish.release_date).getTime()
         return new PlatformPlaylist({
             id: new PlatformID(PLATFORM, season.season_id.toString(), plugin.config.id),
             name: season.title,
@@ -1405,7 +1409,7 @@ function format_space_bangumi(space_courses_response: SpaceBangumiResponse, spac
             videoCount: season.formal_ep_count,
             thumbnail: season.cover,
             thumbnails: new Thumbnails([new Thumbnail(season.cover, HARDCODED_THUMBNAIL_QUALITY)]),
-            datetime: new Date(season.publish.release_date).getTime() / 1000
+            datetime: isNaN(releaseTime) ? HARDCODED_ZERO : Math.floor(releaseTime / 1000)
         })
     })
 }
@@ -1706,7 +1710,7 @@ function format_space_videos(space_videos_response: SpaceVideosSearchResponse, s
             viewCount: space_video.play === "--" ? 0 : space_video.play,
             isLive: false,
             shareUrl: url,
-            datetime: space_video.created
+            datetime: Number(space_video.created)
         })
     })
 }
@@ -1867,7 +1871,7 @@ function format_space_posts(space_posts_response: SpacePostsResponse, space_id: 
             textType: Type.Text.HTML,
             author,
             content,
-            datetime: space_post.modules.module_author.pub_ts
+            datetime: Number(space_post.modules.module_author.pub_ts)
         })]
     })
 }
@@ -2026,7 +2030,7 @@ function format_post_search_result(response: SpacePostsSearchResponse): Platform
             url: `${POST_URL_PREFIX}${card.desc.dynamic_id_str}`,
             id: new PlatformID(PLATFORM, card.desc.dynamic_id_str, plugin.config.id),
             author,
-            datetime: card.desc.timestamp
+            datetime: Number(card.desc.timestamp)
         })
     })
 }
@@ -2219,7 +2223,18 @@ function parse_content_details_url(url: string) {
     }
     const content_id = maybe_content_id
 
+    // handle b23.tv short URLs by following the redirect
     if (domain === "b23.tv") {
+        const response = local_http.GET(url, {}, false)
+        const new_url = response.body.match(/<meta data-vue-meta="true" itemprop="url" content="(.*?)">/)?.[1]
+        if (new_url !== undefined) {
+            return parse_content_details_url(new_url)
+        }
+        // fallback: try to extract from Location header or other meta tags
+        const redirect_url = response.body.match(/<a href="(https:\/\/www\.bilibili\.com\/video\/[^"]+)">/)?.[1]
+        if (redirect_url !== undefined) {
+            return parse_content_details_url(redirect_url)
+        }
         content_type = "video/"
     }
 
@@ -2334,7 +2349,7 @@ function getContentDetails(url: string) {
                 viewCount: response.roomInfoRes.data.watched_show.num,
                 isLive: true,
                 shareUrl: `${LIVE_ROOM_URL_PREFIX}${room_id}`,
-                datetime: response.roomInfoRes.data.room_info.live_start_time,
+                datetime: Number(response.roomInfoRes.data.room_info.live_start_time),
                 name: response.roomInfoRes.data.room_info.title,
                 url: `${LIVE_ROOM_URL_PREFIX}${room_id}`,
                 id: new PlatformID(PLATFORM, room_id.toString(), plugin.config.id),
@@ -2422,7 +2437,7 @@ function get_video_details(content_type: ContentType, content_id: string) {
                 video: new UnMuxVideoSourceDescriptor(video_sources, audio_sources),
                 rating: new RatingLikes(episode_info_response.data.stat.like),
                 shareUrl: `${EPISODE_URL_PREFIX}${episode_id}`,
-                datetime: episode_season_meta.pub_time
+                datetime: Number(episode_season_meta.pub_time)
                 // the recommendations are other series which in Grayjay are playlists
                 // the recommendations section doesn't currently support playlists
                 // the implementation would be similar to courses for the playlists 
@@ -2508,7 +2523,7 @@ function get_video_details(content_type: ContentType, content_id: string) {
                 // TODO figure out a rating to use. courses/course episodes don't have likes
                 rating: new RatingLikes(MISSING_RATING),
                 shareUrl: `${COURSE_EPISODE_URL_PREFIX}${episode_id}`,
-                datetime: episode_season_metadata.release_date,
+                datetime: Number(episode_season_metadata.release_date),
                 // Note Grayjay doesn't support playlists as content recommendations so this does currently do anything
                 getContentRecommendations: function () {
                     return new PlaylistPager(season_response.data.recommend_seasons.map((season) => {
@@ -2596,7 +2611,7 @@ function get_video_details(content_type: ContentType, content_id: string) {
                 video: new UnMuxVideoSourceDescriptor(video_sources, audio_sources),
                 rating: new RatingLikes(video_info.data.View.stat.like),
                 shareUrl: `${VIDEO_URL_PREFIX}${video_id}`,
-                datetime: video_info.data.View.pubdate,
+                datetime: Number(video_info.data.View.pubdate),
                 getContentRecommendations: function () {
                     return new VideoPager(video_info.data.Related.map((video) => {
                         return new PlatformVideo({
@@ -2609,7 +2624,7 @@ function get_video_details(content_type: ContentType, content_id: string) {
                                 `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`,
                                 video.owner.face
                             ),
-                            datetime: video.pubdate,
+                            datetime: Number(video.pubdate),
                             url: `${VIDEO_URL_PREFIX}${video.bvid}`,
                             duration: video.duration,
                             viewCount: video.stat.view,
@@ -2748,7 +2763,7 @@ function get_post(post_id: string) {
             local_storage_cache.space_cache.get(space_post.modules.module_author.mid)?.num_fans
         ),
         content,
-        datetime: space_post.modules.module_author.pub_ts
+        datetime: Number(space_post.modules.module_author.pub_ts)
     })
 }
 function download_post(post_id: string): PostResponse {
@@ -3277,7 +3292,7 @@ function format_bangumi_search(shows: SearchResultItem[] | null, movies: SearchR
             url: `${SEASON_URL_PREFIX}${item.season_id}`,
             videoCount: item.ep_size === 0 ? 1 : item.ep_size,
             thumbnail: item.cover,
-            datetime: item.pubtime,
+            datetime: Number(item.pubtime),
         })
     })
 }
@@ -3506,7 +3521,7 @@ function getPlaylist(url: string) {
                     viewCount: video.stat.view,
                     isLive: false,
                     shareUrl: url,
-                    datetime: video.pubdate
+                    datetime: Number(video.pubdate)
                 })
             })
             const first_video = watch_later_response.data.list[0]
@@ -3575,7 +3590,7 @@ function format_collection(author: PlatformAuthorLink, collection_response: Coll
             viewCount: video.stat.view,
             isLive: false,
             shareUrl: url,
-            datetime: video.pubdate
+            datetime: Number(video.pubdate)
         })
     })
     return videos
@@ -3623,7 +3638,7 @@ function format_season(season_id: number, season_response: SeasonResponse): Plat
             viewCount: season_response.result.stat.views,
             isLive: false,
             shareUrl: url,
-            datetime: episode.pub_time
+            datetime: Number(episode.pub_time)
         })
     })
     return new PlatformPlaylistDetails({
@@ -3684,7 +3699,7 @@ function format_series(author: PlatformAuthorLink, series_response: SeriesRespon
             viewCount: video.stat.view,
             isLive: false,
             shareUrl: url,
-            datetime: video.pubdate
+            datetime: Number(video.pubdate)
         })
     })
     return videos
@@ -3736,7 +3751,7 @@ function format_course(season_id: number, course_response: CourseResponse): Plat
             viewCount: episode.play,
             isLive: false,
             shareUrl: url,
-            datetime: episode.release_date
+            datetime: Number(episode.release_date)
         })
     })
     return new PlatformPlaylistDetails({
@@ -3826,7 +3841,7 @@ function format_favorites_videos(favorites_response: FavoritesResponse): Platfor
             viewCount: video.cnt_info.play,
             isLive: false,
             shareUrl: url,
-            datetime: video.pubtime
+            datetime: Number(video.pubtime)
         })
     })
     return videos
