@@ -337,7 +337,7 @@ function format_home(home) {
                         viewCount: item.stat.view,
                         isLive: false,
                         shareUrl: item.uri,
-                        datetime: item.pubdate
+                        datetime: Number(item.pubdate)
                     })];
             }
             case "live": {
@@ -572,7 +572,7 @@ function format_search_results(results) {
                     viewCount: item.play,
                     isLive: false,
                     shareUrl: url,
-                    datetime: item.pubdate
+                    datetime: Number(item.pubdate)
                 });
             }
             case "live_room": {
@@ -589,7 +589,10 @@ function format_search_results(results) {
                     isLive: true,
                     shareUrl: url,
                     // TODO assumes China timezone
-                    datetime: (new Date(`${item.live_time} UTC+8`)).getTime() / 1000
+                    datetime: (() => {
+                        const liveTime = new Date(`${item.live_time} UTC+8`).getTime();
+                        return isNaN(liveTime) ? HARDCODED_ZERO : Math.floor(liveTime / 1000);
+                    })()
                 });
             }
             // TODO once the main search results support playlists courses and shows should return playlists
@@ -624,7 +627,7 @@ function format_search_results(results) {
                     isLive: false,
                     shareUrl: url,
                     // TODO assumes China timezone
-                    datetime: item.pubtime
+                    datetime: Number(item.pubtime)
                 });
             }
             case "media_ft": {
@@ -663,7 +666,7 @@ function format_search_results(results) {
                     isLive: false,
                     shareUrl: url,
                     // TODO assumes China timezone
-                    datetime: item.pubtime
+                    datetime: Number(item.pubtime)
                 });
             }
             case "bili_user":
@@ -1127,6 +1130,7 @@ function format_space_bangumi(space_courses_response, space_id, space_info) {
     const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
     const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
     return space_courses_response.data.list.map(function (season) {
+        const releaseTime = new Date(season.publish.release_date).getTime();
         return new PlatformPlaylist({
             id: new PlatformID(PLATFORM, season.season_id.toString(), plugin.config.id),
             name: season.title,
@@ -1135,7 +1139,7 @@ function format_space_bangumi(space_courses_response, space_id, space_info) {
             videoCount: season.formal_ep_count,
             thumbnail: season.cover,
             thumbnails: new Thumbnails([new Thumbnail(season.cover, HARDCODED_THUMBNAIL_QUALITY)]),
-            datetime: new Date(season.publish.release_date).getTime() / 1000
+            datetime: isNaN(releaseTime) ? HARDCODED_ZERO : Math.floor(releaseTime / 1000)
         });
     });
 }
@@ -1370,7 +1374,7 @@ function format_space_videos(space_videos_response, space_id, space_info) {
             viewCount: space_video.play === "--" ? 0 : space_video.play,
             isLive: false,
             shareUrl: url,
-            datetime: space_video.created
+            datetime: Number(space_video.created)
         });
     });
 }
@@ -1498,7 +1502,7 @@ function format_space_posts(space_posts_response, space_id, space_info) {
                 textType: Type.Text.HTML,
                 author,
                 content,
-                datetime: space_post.modules.module_author.pub_ts
+                datetime: Number(space_post.modules.module_author.pub_ts)
             })];
     });
 }
@@ -1623,7 +1627,7 @@ function format_post_search_result(response) {
             url: `${POST_URL_PREFIX}${card.desc.dynamic_id_str}`,
             id: new PlatformID(PLATFORM, card.desc.dynamic_id_str, plugin.config.id),
             author,
-            datetime: card.desc.timestamp
+            datetime: Number(card.desc.timestamp)
         });
     });
 }
@@ -1911,7 +1915,7 @@ function getContentDetails(url) {
                 viewCount: response.roomInfoRes.data.watched_show.num,
                 isLive: true,
                 shareUrl: `${LIVE_ROOM_URL_PREFIX}${room_id}`,
-                datetime: response.roomInfoRes.data.room_info.live_start_time,
+                datetime: Number(response.roomInfoRes.data.room_info.live_start_time),
                 name: response.roomInfoRes.data.room_info.title,
                 url: `${LIVE_ROOM_URL_PREFIX}${room_id}`,
                 id: new PlatformID(PLATFORM, room_id.toString(), plugin.config.id),
@@ -1982,7 +1986,7 @@ function get_video_details(content_type, content_id) {
                 video: new UnMuxVideoSourceDescriptor(video_sources, audio_sources),
                 rating: new RatingLikes(episode_info_response.data.stat.like),
                 shareUrl: `${EPISODE_URL_PREFIX}${episode_id}`,
-                datetime: episode_season_meta.pub_time
+                datetime: Number(episode_season_meta.pub_time)
                 // the recommendations are other series which in Grayjay are playlists
                 // the recommendations section doesn't currently support playlists
                 // the implementation would be similar to courses for the playlists 
@@ -2051,7 +2055,7 @@ function get_video_details(content_type, content_id) {
                 // TODO figure out a rating to use. courses/course episodes don't have likes
                 rating: new RatingLikes(MISSING_RATING),
                 shareUrl: `${COURSE_EPISODE_URL_PREFIX}${episode_id}`,
-                datetime: episode_season_metadata.release_date,
+                datetime: Number(episode_season_metadata.release_date),
                 // Note Grayjay doesn't support playlists as content recommendations so this does currently do anything
                 getContentRecommendations: function () {
                     return new PlaylistPager(season_response.data.recommend_seasons.map((season) => {
@@ -2127,7 +2131,7 @@ function get_video_details(content_type, content_id) {
                 video: new UnMuxVideoSourceDescriptor(video_sources, audio_sources),
                 rating: new RatingLikes(video_info.data.View.stat.like),
                 shareUrl: `${VIDEO_URL_PREFIX}${video_id}`,
-                datetime: video_info.data.View.pubdate,
+                datetime: Number(video_info.data.View.pubdate),
                 getContentRecommendations: function () {
                     return new VideoPager(video_info.data.Related.map((video) => {
                         return new PlatformVideo({
@@ -2135,7 +2139,7 @@ function get_video_details(content_type, content_id) {
                             name: video.title,
                             thumbnails: new Thumbnails([new Thumbnail(video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
                             author: new PlatformAuthorLink(new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id), video.owner.name, `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`, video.owner.face),
-                            datetime: video.pubdate,
+                            datetime: Number(video.pubdate),
                             url: `${VIDEO_URL_PREFIX}${video.bvid}`,
                             duration: video.duration,
                             viewCount: video.stat.view,
@@ -2252,7 +2256,7 @@ function get_post(post_id) {
         textType: Type.Text.HTML,
         author: new PlatformAuthorLink(new PlatformID(PLATFORM, space_post.modules.module_author.mid.toString(), plugin.config.id), space_post.modules.module_author.name, `${SPACE_URL_PREFIX}${space_post.modules.module_author.mid}`, space_post.modules.module_author.face, local_storage_cache.space_cache.get(space_post.modules.module_author.mid)?.num_fans),
         content,
-        datetime: space_post.modules.module_author.pub_ts
+        datetime: Number(space_post.modules.module_author.pub_ts)
     });
 }
 function download_post(post_id) {
@@ -2710,7 +2714,7 @@ function format_bangumi_search(shows, movies) {
             url: `${SEASON_URL_PREFIX}${item.season_id}`,
             videoCount: item.ep_size === 0 ? 1 : item.ep_size,
             thumbnail: item.cover,
-            datetime: item.pubtime,
+            datetime: Number(item.pubtime),
         });
     });
 }
@@ -2900,7 +2904,7 @@ function getPlaylist(url) {
                     viewCount: video.stat.view,
                     isLive: false,
                     shareUrl: url,
-                    datetime: video.pubdate
+                    datetime: Number(video.pubdate)
                 });
             });
             const first_video = watch_later_response.data.list[0];
@@ -2962,7 +2966,7 @@ function format_collection(author, collection_response) {
             viewCount: video.stat.view,
             isLive: false,
             shareUrl: url,
-            datetime: video.pubdate
+            datetime: Number(video.pubdate)
         });
     });
     return videos;
@@ -3001,7 +3005,7 @@ function format_season(season_id, season_response) {
             viewCount: season_response.result.stat.views,
             isLive: false,
             shareUrl: url,
-            datetime: episode.pub_time
+            datetime: Number(episode.pub_time)
         });
     });
     return new PlatformPlaylistDetails({
@@ -3054,7 +3058,7 @@ function format_series(author, series_response) {
             viewCount: video.stat.view,
             isLive: false,
             shareUrl: url,
-            datetime: video.pubdate
+            datetime: Number(video.pubdate)
         });
     });
     return videos;
@@ -3093,7 +3097,7 @@ function format_course(season_id, course_response) {
             viewCount: episode.play,
             isLive: false,
             shareUrl: url,
-            datetime: episode.release_date
+            datetime: Number(episode.release_date)
         });
     });
     return new PlatformPlaylistDetails({
@@ -3168,7 +3172,7 @@ function format_favorites_videos(favorites_response) {
             viewCount: video.cnt_info.play,
             isLive: false,
             shareUrl: url,
-            datetime: video.pubtime
+            datetime: Number(video.pubtime)
         });
     });
     return videos;
