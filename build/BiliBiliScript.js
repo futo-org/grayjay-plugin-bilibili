@@ -1,5 +1,5 @@
 const PLATFORM = "BiliBili";
-const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/;
+const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{7,12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/;
 const PLAYLIST_URL_REGEX = /^https:\/\/(www|space)\.bilibili.com\/(\d+|)(bangumi\/play\/ss|cheese\/play\/ss|medialist\/detail\/ml|festival\/|\/channel\/collectiondetail\?sid=|\/channel\/seriesdetail\?sid=|\/favlist\?fid=|watchlater\/)(\d+|[0-9a-zA-Z]+|.*#\/list)(\/|\?|$)/;
 const SPACE_URL_REGEX = /^https:\/\/space\.bilibili\.com\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/m\.bilibili\.com\/space\/(\d+)(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/space\/(\d+)(\/|\?|$)/;
 const VIDEO_URL_PREFIX = "https://www.bilibili.com/video/";
@@ -1801,7 +1801,18 @@ function parse_content_details_url(url) {
         throw new ScriptException("unreachable regex error");
     }
     const content_id = maybe_content_id;
+    // handle b23.tv short URLs by following the redirect
     if (domain === "b23.tv") {
+        const response = local_http.GET(url, {}, false);
+        const new_url = response.body.match(/<meta data-vue-meta="true" itemprop="url" content="(.*?)">/)?.[1];
+        if (new_url !== undefined) {
+            return parse_content_details_url(new_url);
+        }
+        // fallback: try to extract from Location header or other meta tags
+        const redirect_url = response.body.match(/<a href="(https:\/\/www\.bilibili\.com\/video\/[^"]+)">/)?.[1];
+        if (redirect_url !== undefined) {
+            return parse_content_details_url(redirect_url);
+        }
         content_type = "video/";
     }
     // handle weird url format
