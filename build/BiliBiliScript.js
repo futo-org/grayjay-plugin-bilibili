@@ -193,10 +193,11 @@ function mixin_constant_request(builder) {
     return result;
 }
 function process_mixin_constant(html) {
-    // Match pattern: array assignment followed by array of numbers with charAt forEach pattern
-    // The pattern looks for: variable=[],array.forEach((function(e){...charAt(e)...}))
+    // Match pattern: array of numbers followed by forEach with charAt pattern
+    // Pattern 1 (old): variable=[],[numbers].forEach((function(e){...charAt(e)...}))
+    // Pattern 2 (new): var t=[numbers],r=[];return t.forEach(function(n){e.charAt(n)
     // This is resilient to variable name changes and extracts just the number array
-    const mixin_constant_regex = /\w+=\[\],(\[\d+(?:,\d+){60,}\])\.forEach\(\(function\(\w+\)\{\w+\.charAt\(\w+\)/;
+    const mixin_constant_regex = /\w+=(\[\d+(?:,\d+){60,}\]),\w+=\[\];(?:return )?\w+\.forEach\((?:\()?function\(\w+\)\{\w+\.charAt\(\w+\)/;
     const mixin_constant_json = html.body.match(mixin_constant_regex)?.[1];
     if (mixin_constant_json === undefined) {
         throw new ScriptException("failed to acquire mixin_constant");
@@ -3935,5 +3936,5 @@ function execute_requests(requests) {
 console.log(assert_never, log_passthrough);
 // export statements are removed during build step
 // used for unit testing in BiliBiliScript.test.ts
-//export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never };
+// export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never };
 //# sourceMappingURL=BiliBiliScript.js.map

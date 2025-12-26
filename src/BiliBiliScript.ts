@@ -287,10 +287,11 @@ function mixin_constant_request(builder?: BatchBuilder | HTTP): BatchBuilder | B
     return result
 }
 function process_mixin_constant(html: BridgeHttpResponse<string>): readonly number[] {
-    // Match pattern: array assignment followed by array of numbers with charAt forEach pattern
-    // The pattern looks for: variable=[],array.forEach((function(e){...charAt(e)...}))
+    // Match pattern: array of numbers followed by forEach with charAt pattern
+    // Pattern 1 (old): variable=[],[numbers].forEach((function(e){...charAt(e)...}))
+    // Pattern 2 (new): var t=[numbers],r=[];return t.forEach(function(n){e.charAt(n)
     // This is resilient to variable name changes and extracts just the number array
-    const mixin_constant_regex = /\w+=\[\],(\[\d+(?:,\d+){60,}\])\.forEach\(\(function\(\w+\)\{\w+\.charAt\(\w+\)/
+    const mixin_constant_regex = /\w+=(\[\d+(?:,\d+){60,}\]),\w+=\[\];(?:return )?\w+\.forEach\((?:\()?function\(\w+\)\{\w+\.charAt\(\w+\)/
     const mixin_constant_json = html.body.match(mixin_constant_regex)?.[1]
     if (mixin_constant_json === undefined) {
         throw new ScriptException("failed to acquire mixin_constant")
