@@ -37,7 +37,24 @@
 		"cookiesToFind": ["SESSDATA"],
 		"userAgent": "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36"
 	},
+    "settings": [
+        {
+            "variable": "multiPartHandling",
+            "name": "Multi-Part Video Handling",
+            "description": "How to handle videos with multiple parts. Video: play only the selected part. Playlist: open as a playlist of all parts. Recommendations: play selected part, show other parts as recommendations.",
+            "type": "Dropdown",
+            "default": "2",
+            "options": [
+                "Video",
+                "Playlist",
+                "Recommendations"
+            ]
+        }
+    ],
     "changelog": {
+        "32": [
+            "Improvement: Support Multi-Part video handling (Selected video only, playlist, recommendations);"
+        ],
         "31": [
             "Fix: loading initial data;"
         ],

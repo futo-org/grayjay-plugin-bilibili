@@ -44,7 +44,9 @@ export type PlaylistType = "bangumi/play/ss"
     | "festival/"
     | "watchlater/"
 
-export type Settings = unknown
+export type Settings = {
+    readonly multiPartHandling: number // 0 = Video, 1 = Playlist, 2 = Recommendations
+}
 
 export type BiliBiliSource = Required<
     Omit<
@@ -832,6 +834,14 @@ export type VideoDetailResponse = {
             readonly pubdate: number
             readonly cid: number
             readonly aid: number
+            readonly videos: number
+            readonly pages: {
+                readonly cid: number
+                readonly page: number
+                readonly part: string
+                readonly duration: number
+                readonly first_frame: string
+            }[]
             readonly owner: {
                 readonly mid: number
                 readonly name: string

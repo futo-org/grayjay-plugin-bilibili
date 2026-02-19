@@ -164,8 +164,9 @@ function init_source<
     S extends string,
     ChannelTypes extends FeedType,
     SearchTypes extends FeedType,
-    ChannelSearchTypes extends FeedType
->(local_source: Source<T, S, ChannelTypes, SearchTypes, ChannelSearchTypes, unknown>) {
+    ChannelSearchTypes extends FeedType,
+    SettingsType
+>(local_source: Source<T, S, ChannelTypes, SearchTypes, ChannelSearchTypes, SettingsType>) {
     for (const method_key of Object.keys(local_source)) {
         // @ts-expect-error assign to readonly constant source object
         source[method_key] = local_source[method_key]
@@ -2186,7 +2187,17 @@ function getChannelPlaylists(url: string): PlaylistPager {
 // https://t.bilibili.com/915034213991841801
 // https://www.bilibili.com/cheese/play/ep1027
 function isContentDetailsUrl(url: string) {
-    return CONTENT_DETAIL_URL_REGEX.test(url)
+    if (!CONTENT_DETAIL_URL_REGEX.test(url)) {
+        return false
+    }
+    const settings = plugin.settings as Settings
+    if (settings.multiPartHandling === 1) {
+        // In playlist mode, video URLs are handled as playlists
+        if (/\/video\//.test(url)) {
+            return false
+        }
+    }
+    return true
 }
 function parse_content_details_url(url: string) {
     const regex_match_result = url.match(CONTENT_DETAIL_URL_REGEX)
@@ -2251,6 +2262,8 @@ function parse_content_details_url(url: string) {
 }
 function getContentDetails(url: string) {
     const { subdomain, content_type, content_id } = parse_content_details_url(url)
+    const page_match = url.match(/[?&]p=(\d+)/)
+    const page_number = page_match !== null && page_match[1] !== undefined ? parseInt(page_match[1], 10) : undefined
 
     switch (subdomain) {
         case "live.": {
@@ -2361,15 +2374,15 @@ function getContentDetails(url: string) {
             const post_id = content_id
             return get_post(post_id)
         }
-        case "www.": return get_video_details(content_type, content_id)
-        case "m.": return get_video_details(content_type, content_id)
-        case "": return get_video_details(content_type, content_id)
-        case "bilibili.tv": return get_video_details(content_type, content_id)
+        case "www.": return get_video_details(content_type, content_id, page_number)
+        case "m.": return get_video_details(content_type, content_id, page_number)
+        case "": return get_video_details(content_type, content_id, page_number)
+        case "bilibili.tv": return get_video_details(content_type, content_id, page_number)
         default:
             throw assert_exhaustive(subdomain, "unreachable")
     }
 }
-function get_video_details(content_type: ContentType, content_id: string) {
+function get_video_details(content_type: ContentType, content_id: string, page_number: number | undefined) {
     switch (content_type) {
         // TODO as far as i can tell bangumi don't have subtitles
         case "bangumi/play/ep": {
@@ -2551,12 +2564,48 @@ function get_video_details(content_type: ContentType, content_id: string) {
         }
         case "video/": {
             const video_id = content_id
-            let video_info, play_info, subtitle_response
+            const settings = plugin.settings as Settings
+            let video_info: VideoDetailResponse
+            let play_info: VideoPlayResponse
+            let subtitle_response: SubtitlesMetadataResponse | undefined
 
-            if (bridge.isLoggedIn()) {
-                [video_info, play_info, subtitle_response] = load_video_details(video_id, true)
+            const target_page = page_number ?? 1
+
+            if (target_page > 1) {
+                // Must fetch detail first to get the correct CID for the target page
+                video_info = JSON.parse(video_detail_request(video_id).body)
+                if (video_info.code === -404) {
+                    throw new UnavailableException("Invalid video URL or the video has been removed")
+                }
+                const pages = video_info.data.View.pages
+                const page_index = target_page - 1
+                const page_entry = pages[page_index]
+                const target_cid = page_entry !== undefined
+                    ? page_entry.cid
+                    : video_info.data.View.cid
+
+                if (bridge.isLoggedIn()) {
+                    const requests: [RequestMetadata<VideoPlayResponse>, RequestMetadata<SubtitlesMetadataResponse>] = [
+                        {
+                            request(builder) { return video_play_request(video_id, target_cid, builder) },
+                            process(response) { return JSON.parse(response.body) }
+                        }, {
+                            request(builder) { return subtitles_request({ bvid: video_id }, target_cid, builder) },
+                            process(response) { return JSON.parse(response.body) }
+                        }
+                    ]
+                    const results = execute_requests(requests)
+                    play_info = results[0]
+                    subtitle_response = results[1]
+                } else {
+                    play_info = JSON.parse(video_play_request(video_id, target_cid).body)
+                }
             } else {
-                [video_info, play_info] = load_video_details(video_id)
+                if (bridge.isLoggedIn()) {
+                    [video_info, play_info, subtitle_response] = load_video_details(video_id, true)
+                } else {
+                    [video_info, play_info] = load_video_details(video_id)
+                }
             }
 
             // premium content
@@ -2588,52 +2637,84 @@ function get_video_details(content_type: ContentType, content_id: string) {
             }
 
             const owner_id = video_info.data.View.owner.mid.toString()
+            const is_multipart = video_info.data.View.videos > 1
+            const target_page_info = is_multipart
+                ? video_info.data.View.pages[target_page - 1]
+                : undefined
+
+            const video_url = page_number !== undefined
+                ? `${VIDEO_URL_PREFIX}${video_id}?p=${page_number}`
+                : `${VIDEO_URL_PREFIX}${video_id}`
 
             const platform_video_ID = new PlatformID(PLATFORM, video_id, plugin.config.id)
             const platform_creator_ID = new PlatformID(PLATFORM, owner_id, plugin.config.id)
+            const author = new PlatformAuthorLink(
+                platform_creator_ID,
+                video_info.data.View.owner.name,
+                `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`,
+                video_info.data.View.owner.face,
+                video_info.data.Card.card.fans
+            )
+
+            const related_videos = video_info.data.Related.map((video) => {
+                return new PlatformVideo({
+                    id: new PlatformID(PLATFORM, video.bvid, plugin.config.id),
+                    name: video.title,
+                    thumbnails: new Thumbnails([new Thumbnail(video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
+                    author: new PlatformAuthorLink(
+                        new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id),
+                        video.owner.name,
+                        `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`,
+                        video.owner.face
+                    ),
+                    datetime: Number(video.pubdate),
+                    url: `${VIDEO_URL_PREFIX}${video.bvid}`,
+                    duration: video.duration,
+                    viewCount: video.stat.view,
+                    isLive: false,
+                    shareUrl: `${VIDEO_URL_PREFIX}${video.bvid}`,
+                })
+            })
+
+            const get_content_recommendations = is_multipart && settings.multiPartHandling === 2
+                ? function () {
+                    const part_videos = video_info.data.View.pages
+                        .filter((p) => p.page !== target_page)
+                        .map((p) => new PlatformVideo({
+                            id: new PlatformID(PLATFORM, `${video_id}:p${p.page}`, plugin.config.id),
+                            name: p.part,
+                            url: `${VIDEO_URL_PREFIX}${video_id}?p=${p.page}`,
+                            thumbnails: new Thumbnails([new Thumbnail(p.first_frame, HARDCODED_THUMBNAIL_QUALITY)]),
+                            author,
+                            duration: p.duration,
+                            viewCount: video_info.data.View.stat.view,
+                            isLive: false,
+                            shareUrl: `${VIDEO_URL_PREFIX}${video_id}?p=${p.page}`,
+                            datetime: Number(video_info.data.View.pubdate),
+                        }))
+                    return new VideoPager([...part_videos, ...related_videos], false)
+                }
+                : function () { return new VideoPager(related_videos, false) }
+
             const platform_video_details_def: IPlatformVideoDetailsDef = {
                 id: platform_video_ID,
-                name: video_info.data.View.title,
+                name: target_page_info !== undefined
+                    ? `${video_info.data.View.title} - ${target_page_info.part}`
+                    : video_info.data.View.title,
                 thumbnails: new Thumbnails([
                     new Thumbnail(video_info.data.View.pic, HARDCODED_THUMBNAIL_QUALITY)
                 ]),
-                author: new PlatformAuthorLink(
-                    platform_creator_ID,
-                    video_info.data.View.owner.name,
-                    `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`,
-                    video_info.data.View.owner.face,
-                    video_info.data.Card.card.fans
-                ),
+                author,
                 duration: play_info.data.dash.duration,
                 viewCount: video_info.data.View.stat.view,
-                url: `${VIDEO_URL_PREFIX}${video_id}`,
+                url: video_url,
                 isLive: false,
                 description: description.raw_text,
                 video: new UnMuxVideoSourceDescriptor(video_sources, audio_sources),
                 rating: new RatingLikes(video_info.data.View.stat.like),
-                shareUrl: `${VIDEO_URL_PREFIX}${video_id}`,
+                shareUrl: video_url,
                 datetime: Number(video_info.data.View.pubdate),
-                getContentRecommendations: function () {
-                    return new VideoPager(video_info.data.Related.map((video) => {
-                        return new PlatformVideo({
-                            id: new PlatformID(PLATFORM, video.bvid, plugin.config.id),
-                            name: video.title,
-                            thumbnails: new Thumbnails([new Thumbnail(video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
-                            author: new PlatformAuthorLink(
-                                new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id),
-                                video.owner.name,
-                                `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`,
-                                video.owner.face
-                            ),
-                            datetime: Number(video.pubdate),
-                            url: `${VIDEO_URL_PREFIX}${video.bvid}`,
-                            duration: video.duration,
-                            viewCount: video.stat.view,
-                            isLive: false,
-                            shareUrl: `${VIDEO_URL_PREFIX}${video.bvid}`,
-                        })
-                    }), false)
-                }
+                getContentRecommendations: get_content_recommendations
             }
             if (subtitles === undefined) {
                 const details: PlatformContentDetails = new PlatformVideoDetails(platform_video_details_def)
@@ -3223,6 +3304,13 @@ function format_sources(play_data: PlayDataDash) {
 // https://www.bilibili.com/festival/2022bnj
 // https://www.bilibili.com/watchlater/#/list or https://www.bilibili.com/watchlater/?spm_id_from=333.999.0.0#/list
 function isPlaylistUrl(url: string) {
+    const settings = plugin.settings as Settings
+    if (settings.multiPartHandling === 1) {
+        // In playlist mode, treat video URLs as playlists
+        if (CONTENT_DETAIL_URL_REGEX.test(url) && /\/video\//.test(url)) {
+            return true
+        }
+    }
     return PLAYLIST_URL_REGEX.test(url)
 }
 function searchPlaylists(query: string) {
@@ -3297,7 +3385,53 @@ function format_bangumi_search(shows: SearchResultItem[] | null, movies: SearchR
         })
     })
 }
+function get_multipart_video_playlist(url: string): PlatformPlaylistDetails {
+    const { content_id } = parse_content_details_url(url)
+    const video_id = content_id
+
+    const detail_response: VideoDetailResponse = JSON.parse(video_detail_request(video_id).body)
+    if (detail_response.code === -404) {
+        throw new UnavailableException("Invalid video URL or the video has been removed")
+    }
+
+    const view = detail_response.data.View
+    const owner_id = view.owner.mid.toString()
+    const author = new PlatformAuthorLink(
+        new PlatformID(PLATFORM, owner_id, plugin.config.id),
+        view.owner.name,
+        `${SPACE_URL_PREFIX}${view.owner.mid}`,
+        view.owner.face,
+        detail_response.data.Card.card.fans
+    )
+
+    const videos = view.pages.map((p) => new PlatformVideo({
+        id: new PlatformID(PLATFORM, `${video_id}:p${p.page}`, plugin.config.id),
+        name: p.part,
+        url: `${VIDEO_URL_PREFIX}${video_id}?p=${p.page}`,
+        thumbnails: new Thumbnails([new Thumbnail(p.first_frame, HARDCODED_THUMBNAIL_QUALITY)]),
+        author,
+        duration: p.duration,
+        viewCount: view.stat.view,
+        isLive: false,
+        shareUrl: `${VIDEO_URL_PREFIX}${video_id}?p=${p.page}`,
+        datetime: Number(view.pubdate),
+    }))
+
+    return new PlatformPlaylistDetails({
+        id: new PlatformID(PLATFORM, video_id, plugin.config.id),
+        name: view.title,
+        author,
+        url: `${VIDEO_URL_PREFIX}${video_id}`,
+        contents: new VideoPager(videos, false),
+        videoCount: view.pages.length,
+    })
+}
 function getPlaylist(url: string) {
+    // Handle multi-part videos in playlist mode
+    if (CONTENT_DETAIL_URL_REGEX.test(url) && !PLAYLIST_URL_REGEX.test(url)) {
+        return get_multipart_video_playlist(url)
+    }
+
     const regex_match_result = url.match(PLAYLIST_URL_REGEX)
     if (regex_match_result === null) {
         throw new ScriptException(`malformed space url: ${url}`)
