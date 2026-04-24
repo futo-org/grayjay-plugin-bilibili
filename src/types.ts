@@ -46,6 +46,10 @@ export type PlaylistType = "bangumi/play/ss"
 
 export type Settings = unknown
 
+export type PluginSettings = {
+    readonly verboseNotifications?: boolean
+}
+
 export type BiliBiliSource = Required<
     Omit<
         Source<

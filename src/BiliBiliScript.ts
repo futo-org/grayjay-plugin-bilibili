@@ -19,6 +19,7 @@ import type {
     EpisodePlayResponse,
     FingerSpiResponse,
     Settings,
+    PluginSettings,
     SuggestionsResponse,
     SpaceCoursesResponse,
     SpaceCollectionsResponse,
@@ -103,8 +104,12 @@ const post_body_for_ExClimbWuzhi = JSON.stringify({
 
 const WATCH_LATER_ID = "WATCH_LATER"
 
+declare const httpimp: HTTP | undefined
+
 const local_http = http
 const local_utility = utility
+const IMPERSONATION_TARGET = "chrome136" as const
+const IS_IMPERSONATION_AVAILABLE = typeof httpimp !== "undefined"
 
 // TODO review hardcoded values
 const HARDCODED_THUMBNAIL_QUALITY = 1080 as const
@@ -128,10 +133,8 @@ Type.Order.Favorites = "最多收藏"
 let local_storage_cache: LocalCache
 /** State */
 let local_state: State
+let local_settings: PluginSettings
 
-function session_cookie(): string {
-    return `buvid3=${local_state.buvid3}; buvid4=${local_state.buvid4}; buvid_fp=${local_state.buvid_fp}; b_nut=${local_state.b_nut}`
-}
 //#endregion
 
 //#region source methods
@@ -179,6 +182,7 @@ function init_source<
 
 //#region enable
 function enable(conf: SourceConfig, settings: Settings, savedState?: string | null) {
+    local_settings = settings as PluginSettings
     if (IS_TESTING) {
         log("IS_TESTING true")
         log("logging configuration")
@@ -187,6 +191,13 @@ function enable(conf: SourceConfig, settings: Settings, savedState?: string | nu
         log(settings)
         log("logging savedState")
         log(savedState)
+    }
+
+    if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
+        const impClient = httpimp.getDefaultClient(true) as HTTPClient & { setDefaultImpersonateTarget?: (target: string) => void }
+        if (impClient.setDefaultImpersonateTarget) {
+            impClient.setDefaultImpersonateTarget(IMPERSONATION_TARGET)
+        }
     }
 
     if (!savedState) {
@@ -1664,8 +1675,7 @@ function space_videos_request(space_id: number, page: number, page_size: number,
     if (keyword !== undefined) {
         params = { ...params, keyword }
     }
-    const headers = {
-        "User-Agent": USER_AGENT,
+    const baseHeaders = {
         Cookie: session_cookie(),
         Host: "api.bilibili.com",
         Referer: "https://space.bilibili.com"
@@ -1673,14 +1683,14 @@ function space_videos_request(space_id: number, page: number, page_size: number,
 
     if (builder !== undefined) {
         const url = create_signed_url(space_contents_search_prefix, params).toString()
-        return builder.GET(url, headers, true)
+        return builder.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true)
     }
 
     const MAX_ATTEMPTS = 3
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         const url = create_signed_url(space_contents_search_prefix, params).toString()
         const now = Date.now()
-        const result = local_http.GET(url, headers, true)
+        const result = local_http.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true)
         log_network_call(now)
 
         if (result.isOk) {
@@ -1689,11 +1699,22 @@ function space_videos_request(space_id: number, page: number, page_size: number,
 
         const status = result.code as number
         if ((status === 412 || status === 429 || status >= 500) && attempt < MAX_ATTEMPTS) {
-            log(`BiliBili log: space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying`)
+            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying`)
             continue
         }
 
-        throw new ScriptException(`Failed to load space videos (HTTP ${status})`)
+        if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
+            trace(`space_videos_request falling back to httpimp after HTTP ${status}`)
+            const impUrl = create_signed_url(space_contents_search_prefix, params).toString()
+            const impNow = Date.now()
+            const impResult = httpimp.GET(impUrl, baseHeaders, true)
+            log_network_call(impNow)
+            if (impResult.isOk) {
+                return impResult
+            }
+        }
+
+        throw new ScriptException(`Failed to load channel videos (HTTP ${status})`)
     }
 
     throw new ScriptException("unreachable")
@@ -4530,6 +4551,13 @@ function create_url(base_url: string, params: Params): URL {
         url.searchParams.set(name, value)
     }
     return url
+}
+
+function trace(msg: string) {
+    if (local_settings?.verboseNotifications) {
+        bridge.toast(msg)
+    }
+    log(msg)
 }
 
 function session_cookie(): string {

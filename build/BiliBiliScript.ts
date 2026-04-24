@@ -19,6 +19,7 @@ import type {
     EpisodePlayResponse,
     FingerSpiResponse,
     Settings,
+    PluginSettings,
     SuggestionsResponse,
     SpaceCoursesResponse,
     SpaceCollectionsResponse,
@@ -103,8 +104,12 @@ const post_body_for_ExClimbWuzhi = JSON.stringify({
 
 const WATCH_LATER_ID = "WATCH_LATER"
 
+declare const httpimp: HTTP | undefined
+
 const local_http = http
 const local_utility = utility
+const IMPERSONATION_TARGET = "chrome136" as const
+const IS_IMPERSONATION_AVAILABLE = typeof httpimp !== "undefined"
 
 // TODO review hardcoded values
 const HARDCODED_THUMBNAIL_QUALITY = 1080 as const
@@ -128,6 +133,8 @@ Type.Order.Favorites = "最多收藏"
 let local_storage_cache: LocalCache
 /** State */
 let local_state: State
+let local_settings: PluginSettings
+
 //#endregion
 
 //#region source methods
@@ -175,6 +182,7 @@ function init_source<
 
 //#region enable
 function enable(conf: SourceConfig, settings: Settings, savedState?: string | null) {
+    local_settings = settings as PluginSettings
     if (IS_TESTING) {
         log("IS_TESTING true")
         log("logging configuration")
@@ -183,6 +191,13 @@ function enable(conf: SourceConfig, settings: Settings, savedState?: string | nu
         log(settings)
         log("logging savedState")
         log(savedState)
+    }
+
+    if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
+        const impClient = httpimp.getDefaultClient(true) as HTTPClient & { setDefaultImpersonateTarget?: (target: string) => void }
+        if (impClient.setDefaultImpersonateTarget) {
+            impClient.setDefaultImpersonateTarget(IMPERSONATION_TARGET)
+        }
     }
 
     if (!savedState) {
@@ -238,13 +253,15 @@ function init_session_info(): State {
     const [{ wbi_img_key, wbi_sub_key }, finger_spi_response, mixin_constant] = execute_requests(requests)
     const buvid3 = finger_spi_response.data.b_3
     const buvid4 = finger_spi_response.data.b_4
+    const buvid_fp = local_utility.md5String(`${buvid3}${USER_AGENT}${WEBGL_VENDOR}${WEBGL_RENDERER}${OS}`)
 
     // required to access space posts
-    activate_cookies(b_nut, buvid3, buvid4)
+    activate_cookies(b_nut, buvid3, buvid4, buvid_fp)
 
     return {
         buvid3,
         buvid4,
+        buvid_fp,
         b_nut,
         mixin_key: getMixinKey(wbi_img_key + wbi_sub_key, mixin_constant),
         dm_cover_img_str,
@@ -327,7 +344,7 @@ function cookie_request(builder?: BatchBuilder | HTTP): BatchBuilder | BridgeHtt
  * @param buvid3 
  * @param buvid4 
  */
-function activate_cookies(b_nut: number, buvid3: string, buvid4: string) {
+function activate_cookies(b_nut: number, buvid3: string, buvid4: string, buvid_fp: string) {
     const cookie_activation_url = "https://api.bilibili.com/x/internal/gaia-gateway/ExClimbWuzhi"
     const body = post_body_for_ExClimbWuzhi
 
@@ -336,7 +353,7 @@ function activate_cookies(b_nut: number, buvid3: string, buvid4: string) {
         cookie_activation_url,
         body,
         {
-            Cookie: `buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`,
+            Cookie: `buvid3=${buvid3}; buvid4=${buvid4}; buvid_fp=${buvid_fp}; b_nut=${b_nut}`,
             "User-Agent": USER_AGENT,
             Host: "api.bilibili.com",
             "Content-Length": body.length.toString(),
@@ -690,12 +707,11 @@ function search_request(query: string,
         params = { ...params, duration: duration.toString() }
     }
     const search_url = create_signed_url(search_prefix, params).toString()
-    const buvid3 = local_state.buvid3
     const runner = builder === undefined ? local_http : builder
     const now = Date.now()
     const result = runner.GET(
         search_url,
-        { "User-Agent": USER_AGENT, Cookie: `buvid3=${buvid3}; buvid4=${local_state.buvid4}; b_nut=${local_state.b_nut}` },
+        { "User-Agent": USER_AGENT, Cookie: session_cookie() },
         false)
     if (builder === undefined) {
         log_network_call(now)
@@ -1040,7 +1056,7 @@ function space_request(space_id: number, builder?: BatchBuilder | HTTP): BatchBu
             Referer: "https://space.bilibili.com",
             Host: "api.bilibili.com",
             "User-Agent": USER_AGENT,
-            Cookie: `buvid3=${local_state.buvid3}; buvid4=${local_state.buvid4}; b_nut=${local_state.b_nut}`
+            Cookie: session_cookie()
         },
         true)
     if (builder === undefined) {
@@ -1549,7 +1565,10 @@ class SpaceVideosContentPager extends VideoPager {
                         order,
                         builder)
                 },
-                process(response) { return JSON.parse(response.body) }
+                process(response) {
+                    if (!response.isOk) { return { code: -352 as const } }
+                    return JSON.parse(response.body)
+                }
             }, {
                 request(builder) { return space_request(space_id, builder) },
                 process(response) { return JSON.parse(response.body) }
@@ -1582,12 +1601,8 @@ class SpaceVideosContentPager extends VideoPager {
             space_videos_response = results[0]
 
         } else {
-            const maybe_space_videos_response: MaybeSpaceVideosSearchResponse = JSON.parse(space_videos_request(
-                space_id,
-                initial_page,
-                page_size,
-                undefined,
-                undefined).body)
+            const maybe_space_videos_response: MaybeSpaceVideosSearchResponse = JSON.parse(
+                space_videos_request(space_id, initial_page, page_size, undefined, undefined).body)
             if (maybe_space_videos_response.code === -352) {
                 throw new ScriptException("rate limited")
             }
@@ -1606,12 +1621,8 @@ class SpaceVideosContentPager extends VideoPager {
         this.space_info = space_info
     }
     override nextPage(this: SpaceVideosContentPager): SpaceVideosContentPager {
-        const maybe_space_videos_response: MaybeSpaceVideosSearchResponse = JSON.parse(space_videos_request(
-            this.space_id,
-            this.next_page,
-            this.page_size,
-            undefined,
-            undefined).body)
+        const maybe_space_videos_response: MaybeSpaceVideosSearchResponse = JSON.parse(
+            space_videos_request(this.space_id, this.next_page, this.page_size, undefined, undefined).body)
         if (maybe_space_videos_response.code === -352) {
             throw new ScriptException("rate limited")
         }
@@ -1638,7 +1649,9 @@ function space_videos_request(space_id: number, page: number, page_size: number,
     let params: Params = {
         mid: space_id.toString(),
         pn: page.toString(),
-        ps: page_size.toString()
+        ps: page_size.toString(),
+        platform: "web",
+        web_location: "333.1387"
     }
     if (order !== undefined) {
         params = {
@@ -1662,28 +1675,49 @@ function space_videos_request(space_id: number, page: number, page_size: number,
     if (keyword !== undefined) {
         params = { ...params, keyword }
     }
-    const url = create_signed_url(space_contents_search_prefix, params).toString()
-    const b_nut = local_state.b_nut
-    const buvid4 = local_state.buvid4
-    const buvid3 = local_state.buvid3
-
-    const runner = builder === undefined ? local_http : builder
-    const now = Date.now()
-    // use the authenticated client because BiliBili blocks logged out users
-    const result = runner.GET(
-        url,
-        {
-            "User-Agent": USER_AGENT,
-            Cookie: `buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`,
-            Host: "api.bilibili.com",
-            Referer: "https://space.bilibili.com"
-        },
-        true)
-    if (builder === undefined) {
-        log_network_call(now)
+    const baseHeaders = {
+        Cookie: session_cookie(),
+        Host: "api.bilibili.com",
+        Referer: "https://space.bilibili.com"
     }
 
-    return result
+    if (builder !== undefined) {
+        const url = create_signed_url(space_contents_search_prefix, params).toString()
+        return builder.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true)
+    }
+
+    const MAX_ATTEMPTS = 3
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        const url = create_signed_url(space_contents_search_prefix, params).toString()
+        const now = Date.now()
+        const result = local_http.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true)
+        log_network_call(now)
+
+        if (result.isOk) {
+            return result
+        }
+
+        const status = result.code as number
+        if ((status === 412 || status === 429 || status >= 500) && attempt < MAX_ATTEMPTS) {
+            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying`)
+            continue
+        }
+
+        if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
+            trace(`space_videos_request falling back to httpimp after HTTP ${status}`)
+            const impUrl = create_signed_url(space_contents_search_prefix, params).toString()
+            const impNow = Date.now()
+            const impResult = httpimp.GET(impUrl, baseHeaders, true)
+            log_network_call(impNow)
+            if (impResult.isOk) {
+                return impResult
+            }
+        }
+
+        throw new ScriptException(`Failed to load channel videos (HTTP ${status})`)
+    }
+
+    throw new ScriptException("unreachable")
 }
 function format_space_videos(space_videos_response: SpaceVideosSearchResponse, space_id: number, space_info: CoreSpaceInfo): PlatformVideo[] {
     const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id)
@@ -1804,18 +1838,14 @@ function space_posts_request(space_id: number, offset: number | undefined, build
         host_mid: space_id.toString()
     }
     const url = create_signed_url(space_post_feed_prefix, params).toString()
-    const buvid3 = local_state.buvid3
-    const buvid4 = local_state.buvid4
-    const b_nut = local_state.b_nut
 
     const runner = builder === undefined ? local_http : builder
     const now = Date.now()
-    // use the authenticated client because BiliBili blocks logged out users
     const result = runner.GET(
         url,
         {
             Host: "api.bilibili.com",
-            Cookie: `buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`,
+            Cookie: session_cookie(),
             Referer: "https://space.bilibili.com",
             "User-Agent": USER_AGENT
         },
@@ -2060,7 +2090,10 @@ class ChannelVideoResultsPager extends ContentPager {
                 request(builder) {
                     return space_videos_request(space_id, initial_page, page_size, query, order, builder)
                 },
-                process(response) { return JSON.parse(response.body) }
+                process(response) {
+                    if (!response.isOk) { return { code: -352 as const } }
+                    return JSON.parse(response.body)
+                }
             }]
 
             const [space, fan_count_response, local_search_response] = execute_requests(requests)
@@ -2086,7 +2119,8 @@ class ChannelVideoResultsPager extends ContentPager {
             }
             local_storage_cache.space_cache.set(space_id, space_info)
         } else {
-            const local_search_response: MaybeSpaceVideosSearchResponse = JSON.parse(space_videos_request(space_id, initial_page, page_size, query, order).body)
+            const local_search_response: MaybeSpaceVideosSearchResponse = JSON.parse(
+                space_videos_request(space_id, initial_page, page_size, query, order).body)
             if (local_search_response.code === -352) {
                 throw new ScriptException("rate limited")
             }
@@ -2103,7 +2137,8 @@ class ChannelVideoResultsPager extends ContentPager {
         this.space_info = space_info
     }
     override nextPage(this: ChannelVideoResultsPager): ChannelVideoResultsPager {
-        const search_response: MaybeSpaceVideosSearchResponse = JSON.parse(space_videos_request(this.space_id, this.next_page, this.page_size, this.query, this.order).body)
+        const search_response: MaybeSpaceVideosSearchResponse = JSON.parse(
+            space_videos_request(this.space_id, this.next_page, this.page_size, this.query, this.order).body)
         if (search_response.code === -352) {
             throw new ScriptException("rate limited")
         }
@@ -4516,6 +4551,17 @@ function create_url(base_url: string, params: Params): URL {
         url.searchParams.set(name, value)
     }
     return url
+}
+
+function trace(msg: string) {
+    if (local_settings?.verboseNotifications) {
+        bridge.toast(msg)
+    }
+    log(msg)
+}
+
+function session_cookie(): string {
+    return `buvid3=${local_state.buvid3}; buvid4=${local_state.buvid4}; buvid_fp=${local_state.buvid_fp}; b_nut=${local_state.b_nut}`
 }
 
 function execute_requests<T, U>(
