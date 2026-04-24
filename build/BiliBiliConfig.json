@@ -7,7 +7,7 @@
     "sourceUrl": "https://plugins.grayjay.app/Bilibili/BiliBiliConfig.json",
     "repositoryUrl": "https://gitlab.futo.org/videostreaming/plugins/bilibili",
     "scriptUrl": "./BiliBiliScript.js",
-    "version": 31,
+    "version": 32,
     "iconUrl": "./BiliBiliIcon.png",
     "id": "cf8ea74d-ad9b-489e-a083-539b6aa8648c",
     "scriptSignature": "",
@@ -50,6 +50,13 @@
         }
     ],
     "changelog": {
+        "32": [
+            "Fix: Loading home content;",
+            "Fix: Improve handling of HTTP 412 errors on channel content loading;",
+            "Fix: Update author URL from futo.org to futo.tech;",
+            "Improvement: Add browser impersonation fallback;",
+            "Improvement: Add notifications setting, and trace logging;"
+        ],
         "31": [
             "Fix: loading initial data;"
         ],
