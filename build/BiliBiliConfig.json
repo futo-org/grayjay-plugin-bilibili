@@ -2,7 +2,7 @@
     "name": "BiliBili (CN)",
     "description": "BiliBili (CN) is the biggest video platform in China\n\nLogin to access higher video quality, subtitles, and premium content",
     "author": "FUTO",
-    "authorUrl": "https://futo.org",
+    "authorUrl": "https://futo.tech",
     "platformUrl": "https://bilibili.com",
     "sourceUrl": "https://plugins.grayjay.app/Bilibili/BiliBiliConfig.json",
     "repositoryUrl": "https://gitlab.futo.org/videostreaming/plugins/bilibili",
