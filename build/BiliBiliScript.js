@@ -251,7 +251,7 @@ function activate_cookies(b_nut, buvid3, buvid4, buvid_fp) {
         "Content-Length": body.length.toString(),
         "Content-Type": "application/json"
     }, false);
-    log(`buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`);
+    trace(`buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`);
     log_network_call(now);
 }
 /**
@@ -272,7 +272,7 @@ function create_b_nut() {
 }
 //#endregion
 function disable() {
-    log("BiliBili log: disabling");
+    trace("disabling");
 }
 function saveState() {
     return JSON.stringify(local_state);
@@ -327,7 +327,7 @@ function get_home(page, page_size) {
 }
 function format_home(home) {
     if (home === null) {
-        log("BiliBili log: home is null please investigate");
+        trace("home is null please investigate");
         return [];
     }
     return home.data.item.flatMap(function (item) {
@@ -765,7 +765,7 @@ function getChannel(url) {
         }];
     const [space, fan_count_response] = execute_requests(requests);
     if (space.code !== 0) {
-        log("BiliBili log: Failed loading space info");
+        trace("Failed loading space info");
         return new PlatformChannel({
             id: new PlatformID(PLATFORM, space_id.toString(), plugin.config.id),
             name: NAME_LOAD_FAILED,
@@ -872,7 +872,7 @@ function getChannelContents(url, type, order, filters) {
         throw new ScriptException("unreachable");
     }
     if (order !== null && type !== Type.Feed.Videos) {
-        log("BiliBili log: order only applies to videos");
+        trace("order only applies to videos");
     }
     const space_id = parse_space_url(url);
     switch (type) {
@@ -903,7 +903,7 @@ function get_space_live_pager(space_id) {
             }];
         const [space, fan_count_response] = execute_requests(requests);
         if (space.code !== 0) {
-            log("BiliBili log: Failed loading space info");
+            trace("Failed loading space info");
             return new VideoPager([], false);
         }
         space_info = {
@@ -1766,7 +1766,7 @@ function getChannelPlaylists(url) {
         const results = execute_requests(requests);
         const space = results[1];
         if (space.code !== 0) {
-            log("BiliBili log: Failed loading space info");
+            trace("Failed loading space info");
             return new PlaylistPager([], false);
         }
         space_info = {
@@ -3551,7 +3551,7 @@ function format_replies(comment_data, type, oid, context_url) {
  * @returns
  */
 function getLiveChatWindow(url) {
-    log("BiliBili log: live chatting");
+    trace("live chatting");
     return {
         url,
         removeElements: [".head-info", ".bili-btn-warp", "#app__player-area"]
@@ -3775,7 +3775,7 @@ function assert_never(value) {
     log(value);
 }
 function log_network_call(before_run_timestamp) {
-    log(`BiliBili log: made 1 network request taking ${Date.now() - before_run_timestamp} milliseconds`);
+    trace(`made 1 network request taking ${Date.now() - before_run_timestamp} milliseconds`);
 }
 function create_signed_url(base_url, params, special_params) {
     const augmented_params = special_params === undefined ? {
@@ -3837,7 +3837,7 @@ function execute_requests(requests) {
     }
     const now = Date.now();
     const responses = batch.execute();
-    log(`BiliBili log: made ${responses.length} network request(s) in parallel taking ${Date.now() - now} milliseconds`);
+    trace(`made ${responses.length} network request(s) in parallel taking ${Date.now() - now} milliseconds`);
     switch (requests.length) {
         case 2: {
             const response_0 = responses[0];

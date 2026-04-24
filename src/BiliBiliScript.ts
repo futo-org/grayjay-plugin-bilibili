@@ -362,7 +362,7 @@ function activate_cookies(b_nut: number, buvid3: string, buvid4: string, buvid_f
         false
     )
 
-    log(`buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`)
+    trace(`buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`)
 
     log_network_call(now)
 }
@@ -385,7 +385,7 @@ function create_b_nut() {
 //#endregion
 
 function disable() {
-    log("BiliBili log: disabling")
+    trace("disabling")
 }
 
 function saveState() {
@@ -447,7 +447,7 @@ function get_home(page: number, page_size: number): HomeFeedResponse {
 }
 function format_home(home: HomeFeedResponse): PlatformVideo[] {
     if (home === null) {
-        log("BiliBili log: home is null please investigate")
+        trace("home is null please investigate")
         return []
     }
     return home.data.item.flatMap(function (item): PlatformVideo[] {
@@ -965,7 +965,7 @@ function getChannel(url: string) {
     const [space, fan_count_response] = execute_requests(requests)
 
     if (space.code !== 0) {
-        log("BiliBili log: Failed loading space info")
+        trace("Failed loading space info")
         return new PlatformChannel({
             id: new PlatformID(PLATFORM, space_id.toString(), plugin.config.id),
             name: NAME_LOAD_FAILED,
@@ -1091,7 +1091,7 @@ function getChannelContents(
         throw new ScriptException("unreachable")
     }
     if (order !== null && type !== Type.Feed.Videos) {
-        log("BiliBili log: order only applies to videos")
+        trace("order only applies to videos")
     }
 
     const space_id = parse_space_url(url)
@@ -1130,7 +1130,7 @@ function get_space_live_pager(space_id: number): VideoPager {
         const [space, fan_count_response] = execute_requests(requests)
 
         if (space.code !== 0) {
-            log("BiliBili log: Failed loading space info")
+            trace("Failed loading space info")
             return new VideoPager([], false)
         }
 
@@ -2177,7 +2177,7 @@ function getChannelPlaylists(url: string): PlaylistPager {
         const results = execute_requests(requests)
         const space = results[1]
         if (space.code !== 0) {
-            log("BiliBili log: Failed loading space info")
+            trace("Failed loading space info")
             return new PlaylistPager([], false)
         }
         space_info = {
@@ -4262,7 +4262,7 @@ function format_replies(
  * @returns 
  */
 function getLiveChatWindow(url: string) {
-    log("BiliBili log: live chatting")
+    trace("live chatting")
     return {
         url,
         removeElements: [".head-info", ".bili-btn-warp", "#app__player-area"]
@@ -4504,7 +4504,7 @@ function assert_never(value: never) {
 }
 
 function log_network_call(before_run_timestamp: number) {
-    log(`BiliBili log: made 1 network request taking ${Date.now() - before_run_timestamp} milliseconds`)
+    trace(`made 1 network request taking ${Date.now() - before_run_timestamp} milliseconds`)
 }
 
 function create_signed_url(base_url: string, params: Params, special_params?: {
@@ -4653,7 +4653,7 @@ function execute_requests<T, U, V, W, X, Y, Z>(
 
     const now = Date.now()
     const responses = batch.execute()
-    log(`BiliBili log: made ${responses.length} network request(s) in parallel taking ${Date.now() - now} milliseconds`)
+    trace(`made ${responses.length} network request(s) in parallel taking ${Date.now() - now} milliseconds`)
     switch (requests.length) {
         case 2: {
             const response_0 = responses[0]
