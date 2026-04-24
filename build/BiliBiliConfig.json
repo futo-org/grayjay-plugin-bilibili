@@ -2,12 +2,12 @@
     "name": "BiliBili (CN)",
     "description": "BiliBili (CN) is the biggest video platform in China\n\nLogin to access higher video quality, subtitles, and premium content",
     "author": "FUTO",
-    "authorUrl": "https://futo.org",
+    "authorUrl": "https://futo.tech",
     "platformUrl": "https://bilibili.com",
     "sourceUrl": "https://plugins.grayjay.app/Bilibili/BiliBiliConfig.json",
     "repositoryUrl": "https://gitlab.futo.org/videostreaming/plugins/bilibili",
     "scriptUrl": "./BiliBiliScript.js",
-    "version": 31,
+    "version": 32,
     "iconUrl": "./BiliBiliIcon.png",
     "id": "cf8ea74d-ad9b-489e-a083-539b6aa8648c",
     "scriptSignature": "",
@@ -15,6 +15,9 @@
     "packages": [
         "Http",
         "Utilities"
+    ],
+    "packagesOptional": [
+        "HttpImp"
     ],
     "allowEval": false,
     "allowUrls": [
@@ -37,7 +40,23 @@
 		"cookiesToFind": ["SESSDATA"],
 		"userAgent": "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36"
 	},
+    "settings": [
+        {
+            "variable": "verboseNotifications",
+            "name": "Verbose Notifications",
+            "description": "Show toast notifications for plugin trace messages and failed requests.",
+            "type": "Boolean",
+            "default": "false"
+        }
+    ],
     "changelog": {
+        "32": [
+            "Fix: Loading home content;",
+            "Fix: Improve handling of HTTP 412 errors on channel content loading;",
+            "Fix: Update author URL from futo.org to futo.tech;",
+            "Improvement: Add browser impersonation fallback;",
+            "Improvement: Add notifications setting, and trace logging;"
+        ],
         "31": [
             "Fix: loading initial data;"
         ],

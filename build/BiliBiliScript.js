@@ -38,6 +38,8 @@ const post_body_for_ExClimbWuzhi = JSON.stringify({
 const WATCH_LATER_ID = "WATCH_LATER";
 const local_http = http;
 const local_utility = utility;
+const IMPERSONATION_TARGET = "chrome136";
+const IS_IMPERSONATION_AVAILABLE = typeof httpimp !== "undefined";
 // TODO review hardcoded values
 const HARDCODED_THUMBNAIL_QUALITY = 1080;
 const EMPTY_AUTHOR = new PlatformAuthorLink(new PlatformID(PLATFORM, "", plugin.config.id), "", "");
@@ -57,6 +59,7 @@ Type.Order.Favorites = "最多收藏";
 let local_storage_cache;
 /** State */
 let local_state;
+let local_settings;
 //#endregion
 //#region source methods
 const local_source = {
@@ -96,6 +99,7 @@ function init_source(local_source) {
 //#endregion
 //#region enable
 function enable(conf, settings, savedState) {
+    local_settings = settings;
     if (IS_TESTING) {
         log("IS_TESTING true");
         log("logging configuration");
@@ -104,6 +108,12 @@ function enable(conf, settings, savedState) {
         log(settings);
         log("logging savedState");
         log(savedState);
+    }
+    if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
+        const impClient = httpimp.getDefaultClient(true);
+        if (impClient.setDefaultImpersonateTarget) {
+            impClient.setDefaultImpersonateTarget(IMPERSONATION_TARGET);
+        }
     }
     if (!savedState) {
         init_local_storage();
@@ -151,11 +161,13 @@ function init_session_info() {
     const [{ wbi_img_key, wbi_sub_key }, finger_spi_response, mixin_constant] = execute_requests(requests);
     const buvid3 = finger_spi_response.data.b_3;
     const buvid4 = finger_spi_response.data.b_4;
+    const buvid_fp = local_utility.md5String(`${buvid3}${USER_AGENT}${WEBGL_VENDOR}${WEBGL_RENDERER}${OS}`);
     // required to access space posts
-    activate_cookies(b_nut, buvid3, buvid4);
+    activate_cookies(b_nut, buvid3, buvid4, buvid_fp);
     return {
         buvid3,
         buvid4,
+        buvid_fp,
         b_nut,
         mixin_key: getMixinKey(wbi_img_key + wbi_sub_key, mixin_constant),
         dm_cover_img_str,
@@ -194,11 +206,11 @@ function mixin_constant_request(builder) {
 }
 function process_mixin_constant(html) {
     // Match pattern: array of numbers followed by forEach with charAt pattern
-    // Pattern 1 (old): variable=[],[numbers].forEach((function(e){...charAt(e)...}))
-    // Pattern 2 (new): var t=[numbers],r=[];return t.forEach(function(n){e.charAt(n)
-    // This is resilient to variable name changes and extracts just the number array
-    const mixin_constant_regex = /\w+=(\[\d+(?:,\d+){60,}\]),\w+=\[\];(?:return )?\w+\.forEach\((?:\()?function\(\w+\)\{\w+\.charAt\(\w+\)/;
-    const mixin_constant_json = html.body.match(mixin_constant_regex)?.[1];
+    // Form A: var=[numbers],var=[];[return ]var.forEach(function(n){e.charAt(n)
+    // Form B: var=[],[numbers].forEach((function(e){n.charAt(e)  (inline array, reversed order)
+    const mixin_constant_regex = /(?:\w+=(\[\d+(?:,\d+){60,}\]),\w+=\[\];(?:return )?\w+\.forEach|\w+=\[\],(\[\d+(?:,\d+){60,}\])\.forEach)\(\(?function\(\w+\)\{\w+\.charAt\(\w+\)/;
+    const mixin_constant_match = html.body.match(mixin_constant_regex);
+    const mixin_constant_json = mixin_constant_match?.[1] ?? mixin_constant_match?.[2];
     if (mixin_constant_json === undefined) {
         throw new ScriptException("failed to acquire mixin_constant");
     }
@@ -228,18 +240,18 @@ function cookie_request(builder) {
  * @param buvid3
  * @param buvid4
  */
-function activate_cookies(b_nut, buvid3, buvid4) {
+function activate_cookies(b_nut, buvid3, buvid4, buvid_fp) {
     const cookie_activation_url = "https://api.bilibili.com/x/internal/gaia-gateway/ExClimbWuzhi";
     const body = post_body_for_ExClimbWuzhi;
     const now = Date.now();
     local_http.POST(cookie_activation_url, body, {
-        Cookie: `buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`,
+        Cookie: `buvid3=${buvid3}; buvid4=${buvid4}; buvid_fp=${buvid_fp}; b_nut=${b_nut}`,
         "User-Agent": USER_AGENT,
         Host: "api.bilibili.com",
         "Content-Length": body.length.toString(),
         "Content-Type": "application/json"
     }, false);
-    log(`buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`);
+    trace(`buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`);
     log_network_call(now);
 }
 /**
@@ -260,7 +272,7 @@ function create_b_nut() {
 }
 //#endregion
 function disable() {
-    log("BiliBili log: disabling");
+    trace("disabling");
 }
 function saveState() {
     return JSON.stringify(local_state);
@@ -315,7 +327,7 @@ function get_home(page, page_size) {
 }
 function format_home(home) {
     if (home === null) {
-        log("BiliBili log: home is null please investigate");
+        trace("home is null please investigate");
         return [];
     }
     return home.data.item.flatMap(function (item) {
@@ -521,10 +533,9 @@ function search_request(query, page, page_size, type, order, duration, builder) 
         params = { ...params, duration: duration.toString() };
     }
     const search_url = create_signed_url(search_prefix, params).toString();
-    const buvid3 = local_state.buvid3;
     const runner = builder === undefined ? local_http : builder;
     const now = Date.now();
-    const result = runner.GET(search_url, { "User-Agent": USER_AGENT, Cookie: `buvid3=${buvid3}; buvid4=${local_state.buvid4}; b_nut=${local_state.b_nut}` }, false);
+    const result = runner.GET(search_url, { "User-Agent": USER_AGENT, Cookie: session_cookie() }, false);
     if (builder === undefined) {
         log_network_call(now);
     }
@@ -754,7 +765,7 @@ function getChannel(url) {
         }];
     const [space, fan_count_response] = execute_requests(requests);
     if (space.code !== 0) {
-        log("BiliBili log: Failed loading space info");
+        trace("Failed loading space info");
         return new PlatformChannel({
             id: new PlatformID(PLATFORM, space_id.toString(), plugin.config.id),
             name: NAME_LOAD_FAILED,
@@ -833,7 +844,7 @@ function space_request(space_id, builder) {
         Referer: "https://space.bilibili.com",
         Host: "api.bilibili.com",
         "User-Agent": USER_AGENT,
-        Cookie: `buvid3=${local_state.buvid3}; buvid4=${local_state.buvid4}; b_nut=${local_state.b_nut}`
+        Cookie: session_cookie()
     }, true);
     if (builder === undefined) {
         log_network_call(now);
@@ -861,7 +872,7 @@ function getChannelContents(url, type, order, filters) {
         throw new ScriptException("unreachable");
     }
     if (order !== null && type !== Type.Feed.Videos) {
-        log("BiliBili log: order only applies to videos");
+        trace("order only applies to videos");
     }
     const space_id = parse_space_url(url);
     switch (type) {
@@ -892,7 +903,7 @@ function get_space_live_pager(space_id) {
             }];
         const [space, fan_count_response] = execute_requests(requests);
         if (space.code !== 0) {
-            log("BiliBili log: Failed loading space info");
+            trace("Failed loading space info");
             return new VideoPager([], false);
         }
         space_info = {
@@ -1250,7 +1261,12 @@ class SpaceVideosContentPager extends VideoPager {
                     request(builder) {
                         return space_videos_request(space_id, initial_page, page_size, undefined, order, builder);
                     },
-                    process(response) { return JSON.parse(response.body); }
+                    process(response) {
+                        if (!response.isOk) {
+                            return { code: -352 };
+                        }
+                        return JSON.parse(response.body);
+                    }
                 }, {
                     request(builder) { return space_request(space_id, builder); },
                     process(response) { return JSON.parse(response.body); }
@@ -1316,7 +1332,9 @@ function space_videos_request(space_id, page, page_size, keyword, order, builder
     let params = {
         mid: space_id.toString(),
         pn: page.toString(),
-        ps: page_size.toString()
+        ps: page_size.toString(),
+        platform: "web",
+        web_location: "333.1387"
     };
     if (order !== undefined) {
         params = {
@@ -1340,23 +1358,42 @@ function space_videos_request(space_id, page, page_size, keyword, order, builder
     if (keyword !== undefined) {
         params = { ...params, keyword };
     }
-    const url = create_signed_url(space_contents_search_prefix, params).toString();
-    const b_nut = local_state.b_nut;
-    const buvid4 = local_state.buvid4;
-    const buvid3 = local_state.buvid3;
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    // use the authenticated client because BiliBili blocks logged out users
-    const result = runner.GET(url, {
-        "User-Agent": USER_AGENT,
-        Cookie: `buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`,
+    const baseHeaders = {
+        Cookie: session_cookie(),
         Host: "api.bilibili.com",
         Referer: "https://space.bilibili.com"
-    }, true);
-    if (builder === undefined) {
-        log_network_call(now);
+    };
+    if (builder !== undefined) {
+        const url = create_signed_url(space_contents_search_prefix, params).toString();
+        return builder.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true);
     }
-    return result;
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        const url = create_signed_url(space_contents_search_prefix, params).toString();
+        const now = Date.now();
+        const result = local_http.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true);
+        log_network_call(now);
+        if (result.isOk) {
+            return result;
+        }
+        const status = result.code;
+        if ((status === 412 || status === 429 || status >= 500) && attempt < MAX_ATTEMPTS) {
+            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying`);
+            continue;
+        }
+        if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
+            trace(`space_videos_request falling back to httpimp after HTTP ${status}`);
+            const impUrl = create_signed_url(space_contents_search_prefix, params).toString();
+            const impNow = Date.now();
+            const impResult = httpimp.GET(impUrl, baseHeaders, true);
+            log_network_call(impNow);
+            if (impResult.isOk) {
+                return impResult;
+            }
+        }
+        throw new ScriptException(`Failed to load channel videos (HTTP ${status})`);
+    }
+    throw new ScriptException("unreachable");
 }
 function format_space_videos(space_videos_response, space_id, space_info) {
     const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
@@ -1455,15 +1492,11 @@ function space_posts_request(space_id, offset, builder) {
         host_mid: space_id.toString()
     };
     const url = create_signed_url(space_post_feed_prefix, params).toString();
-    const buvid3 = local_state.buvid3;
-    const buvid4 = local_state.buvid4;
-    const b_nut = local_state.b_nut;
     const runner = builder === undefined ? local_http : builder;
     const now = Date.now();
-    // use the authenticated client because BiliBili blocks logged out users
     const result = runner.GET(url, {
         Host: "api.bilibili.com",
-        Cookie: `buvid3=${buvid3}; buvid4=${buvid4}; b_nut=${b_nut}`,
+        Cookie: session_cookie(),
         Referer: "https://space.bilibili.com",
         "User-Agent": USER_AGENT
     }, true);
@@ -1653,7 +1686,12 @@ class ChannelVideoResultsPager extends ContentPager {
                     request(builder) {
                         return space_videos_request(space_id, initial_page, page_size, query, order, builder);
                     },
-                    process(response) { return JSON.parse(response.body); }
+                    process(response) {
+                        if (!response.isOk) {
+                            return { code: -352 };
+                        }
+                        return JSON.parse(response.body);
+                    }
                 }];
             const [space, fan_count_response, local_search_response] = execute_requests(requests);
             if (local_search_response.code === -352) {
@@ -1728,7 +1766,7 @@ function getChannelPlaylists(url) {
         const results = execute_requests(requests);
         const space = results[1];
         if (space.code !== 0) {
-            log("BiliBili log: Failed loading space info");
+            trace("Failed loading space info");
             return new PlaylistPager([], false);
         }
         space_info = {
@@ -3513,7 +3551,7 @@ function format_replies(comment_data, type, oid, context_url) {
  * @returns
  */
 function getLiveChatWindow(url) {
-    log("BiliBili log: live chatting");
+    trace("live chatting");
     return {
         url,
         removeElements: [".head-info", ".bili-btn-warp", "#app__player-area"]
@@ -3737,7 +3775,7 @@ function assert_never(value) {
     log(value);
 }
 function log_network_call(before_run_timestamp) {
-    log(`BiliBili log: made 1 network request taking ${Date.now() - before_run_timestamp} milliseconds`);
+    trace(`made 1 network request taking ${Date.now() - before_run_timestamp} milliseconds`);
 }
 function create_signed_url(base_url, params, special_params) {
     const augmented_params = special_params === undefined ? {
@@ -3776,6 +3814,15 @@ function create_url(base_url, params) {
     }
     return url;
 }
+function trace(msg) {
+    if (local_settings?.verboseNotifications) {
+        bridge.toast(msg);
+    }
+    log(msg);
+}
+function session_cookie() {
+    return `buvid3=${local_state.buvid3}; buvid4=${local_state.buvid4}; buvid_fp=${local_state.buvid_fp}; b_nut=${local_state.b_nut}`;
+}
 /**
  * Execute requests in parallel processes each of the results and return a tuple of results
  * @param requests
@@ -3790,7 +3837,7 @@ function execute_requests(requests) {
     }
     const now = Date.now();
     const responses = batch.execute();
-    log(`BiliBili log: made ${responses.length} network request(s) in parallel taking ${Date.now() - now} milliseconds`);
+    trace(`made ${responses.length} network request(s) in parallel taking ${Date.now() - now} milliseconds`);
     switch (requests.length) {
         case 2: {
             const response_0 = responses[0];
