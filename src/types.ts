@@ -74,6 +74,7 @@ export type Wbi = { readonly wbi_img_key: string, readonly wbi_sub_key: string }
 export type State = {
     readonly buvid3: string
     readonly buvid4: string
+    readonly buvid_fp: string
     readonly b_nut: number
     readonly mixin_key: string
     readonly dm_cover_img_str: string
