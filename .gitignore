@@ -3,7 +3,8 @@ node_modules
 *.js.map
 tsconfig.tsbuildinfo
 _dist
+dist
 
 !eslint.config.js
+!rollup.config.js
 !build/*
-build/types.js*

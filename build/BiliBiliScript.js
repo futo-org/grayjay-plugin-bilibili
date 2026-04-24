@@ -1,3 +1,5 @@
+'use strict';
+
 const PLATFORM = "BiliBili";
 const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{7,12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/;
 const PLAYLIST_URL_REGEX = /^https:\/\/(www|space)\.bilibili.com\/(\d+|)(bangumi\/play\/ss|cheese\/play\/ss|medialist\/detail\/ml|festival\/|\/channel\/collectiondetail\?sid=|\/channel\/seriesdetail\?sid=|\/favlist\?fid=|watchlater\/)(\d+|[0-9a-zA-Z]+|.*#\/list)(\/|\?|$)/;
@@ -2205,11 +2207,6 @@ function livestream_request(room_id, builder) {
     // https://api.live.bilibili.com/room/v1/Room/get_info
     const room_play_info_url = `https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id=${room_id}&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web&ptype=8`;
     const room_info_url = `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${room_id}`;
-    if (builder !== undefined) {
-        // For batch mode, we still need to implement batch support
-        // For now, return the builder as-is (this path might need future enhancement)
-        return builder;
-    }
     const now = Date.now();
     const play_info_response = local_http.GET(room_play_info_url, {}, false);
     const room_info_response = local_http.GET(room_info_url, {}, false);
@@ -3218,10 +3215,10 @@ function format_favorites_videos(favorites_response) {
 }
 function festival_request(festival_id, builder) {
     const festival_url = `${FESTIVAL_URL_PREFIX}${festival_id}`;
-    const runner = builder === undefined ? local_http : builder;
+    const runner = local_http ;
     const now = Date.now();
     const result = runner.GET(festival_url.toString(), {}, false);
-    if (builder === undefined) {
+    {
         log_network_call(now);
     }
     return result;
@@ -3583,12 +3580,12 @@ function user_subscriptions_request(mid, page, page_size, builder) {
         pn: page.toString(),
         ps: page_size.toString()
     };
-    const runner = builder === undefined ? local_http : builder;
+    const runner = local_http ;
     const url = create_url(following_url, params).toString();
     const now = Date.now();
     // use the authenticated client so logged in users can view their subscriptions even if they are private
     const result = runner.GET(url, {}, true);
-    if (builder === undefined) {
+    {
         log_network_call(now);
     }
     return result;
@@ -3979,9 +3976,15 @@ function execute_requests(requests) {
             throw assert_exhaustive(requests, "unreachable");
     }
 }
-//#endregion
-console.log(assert_never, log_passthrough);
-// export statements are removed during build step
-// used for unit testing in BiliBiliScript.test.ts
-// export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never };
+
+
+
+
+
+
+
+
+
+
+
 //# sourceMappingURL=BiliBiliScript.js.map
