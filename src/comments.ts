@@ -261,13 +261,13 @@ export function format_replies(
     context_url: string
 ): PlatformComment<BiliBiliCommentContext>[] {
     const local_storage_cache = get_local_storage_cache()
-    const comments = comment_data.data.replies.map(function (comment) {
-        if (comment.replies.length !== 0) {
-            // these could be supported but as far as we understand they do not exist on BiliBili
-            throw new ScriptException("unsupported sub sub comments")
+    const comments = comment_data.data.replies.flatMap(function (comment) {
+        if (comment.replies?.length) {
+            trace(`unexpected sub-sub-comments on rpid ${comment.rpid}, skipping`)
+            return []
         }
         const author_id = new PlatformID(PLATFORM, comment.member.mid.toString(), plugin.config.id)
-        return new PlatformComment<BiliBiliCommentContext>({
+        return [new PlatformComment<BiliBiliCommentContext>({
             author: new PlatformAuthorLink(
                 author_id,
                 comment.member.uname,
@@ -281,7 +281,7 @@ export function format_replies(
             date: comment.ctime,
             contextUrl: context_url,
             context: { oid: oid.toString(), rpid: comment.rpid.toString(), type }
-        })
+        })]
     })
     return comments
 }

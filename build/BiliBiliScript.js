@@ -3804,22 +3804,22 @@ function get_replies(oid, root_rpid, type, page, page_size) {
  */
 function format_replies(comment_data, type, oid, context_url) {
     const local_storage_cache = get_local_storage_cache();
-    const comments = comment_data.data.replies.map(function (comment) {
-        if (comment.replies.length !== 0) {
-            // these could be supported but as far as we understand they do not exist on BiliBili
-            throw new ScriptException("unsupported sub sub comments");
+    const comments = comment_data.data.replies.flatMap(function (comment) {
+        if (comment.replies?.length) {
+            trace(`unexpected sub-sub-comments on rpid ${comment.rpid}, skipping`);
+            return [];
         }
         const author_id = new PlatformID(PLATFORM, comment.member.mid.toString(), plugin.config.id);
-        return new PlatformComment({
-            author: new PlatformAuthorLink(author_id, comment.member.uname, `${SPACE_URL_PREFIX}${comment.member.mid}`, comment.member.avatar, local_storage_cache.space_cache.get(comment.member.mid)?.num_fans),
-            message: comment.content.message,
-            rating: new RatingLikes(comment.like),
-            // as far as we know BiliBili doesn't support subsubcomments
-            replyCount: 0,
-            date: comment.ctime,
-            contextUrl: context_url,
-            context: { oid: oid.toString(), rpid: comment.rpid.toString(), type }
-        });
+        return [new PlatformComment({
+                author: new PlatformAuthorLink(author_id, comment.member.uname, `${SPACE_URL_PREFIX}${comment.member.mid}`, comment.member.avatar, local_storage_cache.space_cache.get(comment.member.mid)?.num_fans),
+                message: comment.content.message,
+                rating: new RatingLikes(comment.like),
+                // as far as we know BiliBili doesn't support subsubcomments
+                replyCount: 0,
+                date: comment.ctime,
+                contextUrl: context_url,
+                context: { oid: oid.toString(), rpid: comment.rpid.toString(), type }
+            })];
     });
     return comments;
 }
