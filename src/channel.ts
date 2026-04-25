@@ -1,8 +1,8 @@
-import type { Params, SpaceResponse, SearchResultItem, RequestMetadata } from "./types.js"
-import { PLATFORM, PLAYLIST_URL_REGEX, SPACE_URL_PREFIX, SPACE_URL_REGEX, NAME_LOAD_FAILED, USER_AGENT, local_http } from "./constants.js"
-import { get_local_storage_cache } from "./state.js"
-import { create_signed_url, create_url, execute_requests, log_network_call, session_cookie, trace } from "./utilities.js"
-import { search_request, extract_search_results } from "./search.js"
+import type { Params, SpaceResponse, SearchResultItem, RequestMetadata } from "./types.ts"
+import { PLATFORM, PLAYLIST_URL_REGEX, SPACE_URL_PREFIX, SPACE_URL_REGEX, NAME_LOAD_FAILED, USER_AGENT, local_http } from "./constants.ts"
+import { get_local_storage_cache } from "./state.ts"
+import { create_signed_url, create_url, execute_requests, log_network_call, session_cookie, trace } from "./utilities.ts"
+import { search_request, extract_search_results } from "./search.ts"
 
 export function searchChannels(query: string) {
     return new SpacePager(query, 1, 36)

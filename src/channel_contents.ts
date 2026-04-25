@@ -17,7 +17,7 @@ import type {
     Card,
     SpaceResponse,
     FilterGroupIDs
-} from "./types.js"
+} from "./types.ts"
 import {
     PLATFORM,
     SPACE_URL_PREFIX,
@@ -35,8 +35,8 @@ import {
     USER_AGENT,
     local_http,
     IS_IMPERSONATION_AVAILABLE
-} from "./constants.js"
-import { get_local_state, get_local_storage_cache } from "./state.js"
+} from "./constants.ts"
+import { get_local_state, get_local_storage_cache } from "./state.ts"
 import {
     create_signed_url,
     create_url,
@@ -48,9 +48,9 @@ import {
     parse_minutes_seconds,
     CompositeContentPager,
     CompositePlaylistPager
-} from "./utilities.js"
-import { parse_space_url, space_request, fan_count_request } from "./channel.js"
-import { format_text_node, format_major } from "./content.js"
+} from "./utilities.ts"
+import { parse_space_url, space_request, fan_count_request } from "./channel.ts"
+import { format_text_node, format_major } from "./content.ts"
 
 declare const httpimp: HTTP | undefined
 

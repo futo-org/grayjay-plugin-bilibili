@@ -5,12 +5,12 @@ import type {
     WatchLaterResponse,
     SpaceFavoritesResponse,
     RequestMetadata
-} from "./types.js"
-import { SPACE_URL_PREFIX, FAVORITES_URL_PREFIX, WATCH_LATER_URL, local_http } from "./constants.js"
-import { create_url, execute_requests, log_network_call } from "./utilities.js"
-import { nav_request } from "./enable.js"
-import { watch_later_request } from "./playlists.js"
-import { space_favorites_request } from "./channel_contents.js"
+} from "./types.ts"
+import { SPACE_URL_PREFIX, FAVORITES_URL_PREFIX, WATCH_LATER_URL, local_http } from "./constants.ts"
+import { create_url, execute_requests, log_network_call } from "./utilities.ts"
+import { nav_request } from "./enable.ts"
+import { watch_later_request } from "./playlists.ts"
+import { space_favorites_request } from "./channel_contents.ts"
 
 export function getUserSubscriptions() {
     if (!bridge.isLoggedIn()) {

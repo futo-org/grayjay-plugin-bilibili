@@ -1,12 +1,12 @@
 import { before, describe, test } from "node:test"
 import assert from "node:assert"
 import "@kaidelorenzo/grayjay-polyfill"
-import "./BiliBiliScript.js"
+import "./BiliBiliScript.ts"
 
-import { getMixinKey, mixin_constant_request, process_mixin_constant, process_wbi_keys, nav_request, init_local_storage } from "./enable.js"
-import { interleave_two, create_signed_url } from "./utilities.js"
-import { load_video_details } from "./content.js"
-import { Params } from "./types.js"
+import { getMixinKey, mixin_constant_request, process_mixin_constant, process_wbi_keys, nav_request, init_local_storage } from "./enable.ts"
+import { interleave_two, create_signed_url } from "./utilities.ts"
+import { load_video_details } from "./content.ts"
+import type { Params } from "./types.ts"
 
 const MIXIN_CONSTANT = [46, 47, 18, 2, 53, 8, 23, 32, 15, 50, 10, 31, 58, 3, 45, 35, 27, 43, 5, 49, 33, 9, 42, 19, 29, 28, 14, 39, 12, 38, 41, 13, 37, 48, 7, 16, 24, 55, 40, 61, 26, 17, 0, 1, 60, 51, 30, 4, 22, 25, 54, 21, 56, 59, 6, 63, 57, 62, 11, 36, 20, 34, 44, 52] as const
 

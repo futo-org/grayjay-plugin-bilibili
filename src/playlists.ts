@@ -11,7 +11,7 @@ import type {
     RequestMetadata,
     SpaceResponse,
     LoggedInNavResponse
-} from "./types.js"
+} from "./types.ts"
 import {
     PLATFORM,
     SPACE_URL_PREFIX,
@@ -33,11 +33,11 @@ import {
     PLAYLIST_URL_REGEX,
     MISSING_NAME,
     USER_AGENT
-} from "./constants.js"
-import { get_local_state, get_local_storage_cache } from "./state.js"
-import { create_signed_url, create_url, execute_requests, log_network_call, assert_exhaustive, session_cookie } from "./utilities.js"
-import { season_request, course_request } from "./content.js"
-import { nav_request } from "./enable.js"
+} from "./constants.ts"
+import { get_local_state, get_local_storage_cache } from "./state.ts"
+import { create_signed_url, create_url, execute_requests, log_network_call, assert_exhaustive, session_cookie } from "./utilities.ts"
+import { season_request, course_request } from "./content.ts"
+import { nav_request } from "./enable.ts"
 
 export function isPlaylistUrl(url: string) {
     return PLAYLIST_URL_REGEX.test(url)

@@ -1,8 +1,8 @@
-import type { Params, BiliBiliCommentContext, CommentsResponse, SubCommentsResponse, SeasonResponse, VideoDetailResponse } from "./types.js"
-import { PLATFORM, SPACE_URL_PREFIX, local_http, VIDEO_URL_PREFIX, EPISODE_URL_PREFIX, COURSE_EPISODE_URL_PREFIX, POST_URL_PREFIX, USER_AGENT } from "./constants.js"
-import { get_local_storage_cache } from "./state.js"
-import { create_signed_url, create_url, log_network_call, trace, assert_exhaustive, parse_content_details_url } from "./utilities.js"
-import { download_post, season_request, video_detail_request } from "./content.js"
+import type { Params, BiliBiliCommentContext, CommentsResponse, SubCommentsResponse, SeasonResponse, VideoDetailResponse } from "./types.ts"
+import { PLATFORM, SPACE_URL_PREFIX, local_http, VIDEO_URL_PREFIX, EPISODE_URL_PREFIX, COURSE_EPISODE_URL_PREFIX, POST_URL_PREFIX, USER_AGENT } from "./constants.ts"
+import { get_local_storage_cache } from "./state.ts"
+import { create_signed_url, create_url, log_network_call, trace, assert_exhaustive, parse_content_details_url } from "./utilities.ts"
+import { download_post, season_request, video_detail_request } from "./content.ts"
 
 // TODO when we load comments we actually download all the replies.
 // we should cache them so that when getSubComments is called we don't have to make any networks requests

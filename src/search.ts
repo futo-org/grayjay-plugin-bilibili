@@ -10,7 +10,7 @@ import type {
     RequestMetadata,
     LiveSearchResponse,
     CourseResponse,
-} from "./types.js"
+} from "./types.ts"
 
 import {
     PLATFORM,
@@ -24,9 +24,9 @@ import {
     LIVE_ROOM_URL_PREFIX,
     EMPTY_AUTHOR,
     USER_AGENT,
-} from "./constants.js"
+} from "./constants.ts"
 
-import { get_local_storage_cache } from "./state.js"
+import { get_local_storage_cache } from "./state.ts"
 
 import {
     create_signed_url,
@@ -39,10 +39,10 @@ import {
     parse_content_details_url,
     interleave_two,
     execute_requests,
-} from "./utilities.js"
+} from "./utilities.ts"
 
-import { course_request } from "./content.js"
-import { format_course } from "./playlists.js"
+import { course_request } from "./content.ts"
+import { format_course } from "./playlists.ts"
 
 export function searchSuggestions(query: string) {
     return get_suggestions(query)

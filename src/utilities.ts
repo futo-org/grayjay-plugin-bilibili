@@ -1,6 +1,6 @@
-import type { SubtitlesDataResponse, Params, RequestMetadata, ContentType } from "./types.js"
-import { CONTENT_DETAIL_URL_REGEX, local_http, local_utility } from "./constants.js"
-import { get_local_state, get_local_settings } from "./state.js"
+import type { SubtitlesDataResponse, Params, RequestMetadata, ContentType } from "./types.ts"
+import { CONTENT_DETAIL_URL_REGEX, local_http, local_utility } from "./constants.ts"
+import { get_local_state, get_local_settings } from "./state.ts"
 
 
 // TODO this structure isn't ideal because each pager will make http requests

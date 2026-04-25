@@ -17,7 +17,7 @@ import type {
     SubtitlesDataResponse,
     PlayDataDash,
     IdObj
-} from "./types.js"
+} from "./types.ts"
 import {
     PLATFORM,
     CONTENT_DETAIL_URL_REGEX,
@@ -36,8 +36,8 @@ import {
     PREMIUM_CONTENT_MESSAGE,
     local_http,
     USER_AGENT
-} from "./constants.js"
-import { get_local_state, get_local_storage_cache } from "./state.js"
+} from "./constants.ts"
+import { get_local_state, get_local_storage_cache } from "./state.ts"
 import {
     parse_content_details_url,
     create_signed_url,
@@ -46,7 +46,7 @@ import {
     convert_subtitles,
     log_network_call,
     assert_exhaustive
-} from "./utilities.js"
+} from "./utilities.ts"
 
 // examples of handled urls
 // https://www.bilibili.com/bangumi/play/ep510760

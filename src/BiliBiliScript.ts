@@ -1,13 +1,13 @@
-import type { BiliBiliSource } from "./types.js"
-import { enable, disable, saveState } from "./enable.js"
-import { getHome } from "./home.js"
-import { searchSuggestions, search, getSearchCapabilities, searchPlaylists } from "./search.js"
-import { isContentDetailsUrl, getContentDetails } from "./content.js"
-import { isChannelUrl, getChannel, searchChannels } from "./channel.js"
-import { getChannelContents, getChannelCapabilities, searchChannelContents, getSearchChannelContentsCapabilities, getChannelPlaylists } from "./channel_contents.js"
-import { isPlaylistUrl, getPlaylist } from "./playlists.js"
-import { getComments, getSubComments, getLiveChatWindow } from "./comments.js"
-import { getUserSubscriptions, getUserPlaylists } from "./user.js"
+import type { BiliBiliSource } from "./types.ts"
+import { enable, disable, saveState } from "./enable.ts"
+import { getHome } from "./home.ts"
+import { searchSuggestions, search, getSearchCapabilities, searchPlaylists } from "./search.ts"
+import { isContentDetailsUrl, getContentDetails } from "./content.ts"
+import { isChannelUrl, getChannel, searchChannels } from "./channel.ts"
+import { getChannelContents, getChannelCapabilities, searchChannelContents, getSearchChannelContentsCapabilities, getChannelPlaylists } from "./channel_contents.ts"
+import { isPlaylistUrl, getPlaylist } from "./playlists.ts"
+import { getComments, getSubComments, getLiveChatWindow } from "./comments.ts"
+import { getUserSubscriptions, getUserPlaylists } from "./user.ts"
 
 const local_source: BiliBiliSource = {
     enable,

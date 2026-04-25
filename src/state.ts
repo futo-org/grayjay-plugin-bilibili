@@ -1,4 +1,4 @@
-import type { LocalCache, State, PluginSettings } from "./types.js"
+import type { LocalCache, State, PluginSettings } from "./types.ts"
 
 let local_storage_cache: LocalCache
 let local_state: State

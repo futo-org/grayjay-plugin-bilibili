@@ -1,7 +1,7 @@
-import type { State, Wbi, FingerSpiResponse, RequestMetadata, Settings, PluginSettings, NavResponse } from "./types.js"
-import { USER_AGENT, WEBGL_VENDOR, WEBGL_RENDERER, WEBGL, OS, local_http, local_utility, post_body_for_ExClimbWuzhi, IS_IMPERSONATION_AVAILABLE, IMPERSONATION_TARGET } from "./constants.js"
-import { get_local_state, set_local_state, set_local_settings, set_local_storage_cache } from "./state.js"
-import { string_to_bytes, get_random_int_inclusive, execute_requests, trace, log_network_call } from "./utilities.js"
+import type { State, Wbi, FingerSpiResponse, RequestMetadata, Settings, PluginSettings, NavResponse } from "./types.ts"
+import { USER_AGENT, WEBGL_VENDOR, WEBGL_RENDERER, WEBGL, OS, local_http, local_utility, post_body_for_ExClimbWuzhi, IS_IMPERSONATION_AVAILABLE, IMPERSONATION_TARGET } from "./constants.ts"
+import { get_local_state, set_local_state, set_local_settings, set_local_storage_cache } from "./state.ts"
+import { string_to_bytes, get_random_int_inclusive, execute_requests, trace, log_network_call } from "./utilities.ts"
 
 declare const IS_TESTING: boolean
 declare const httpimp: HTTP | undefined

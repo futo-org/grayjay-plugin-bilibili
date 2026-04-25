@@ -1,7 +1,7 @@
-import type { HomeFeedResponse, Params } from "./types.js"
-import { PLATFORM, SPACE_URL_PREFIX, LIVE_ROOM_URL_PREFIX, HARDCODED_THUMBNAIL_QUALITY, HARDCODED_ZERO, local_http } from "./constants.js"
-import { get_local_state, get_local_storage_cache } from "./state.js"
-import { create_url, log_network_call, trace, assert_exhaustive } from "./utilities.js"
+import type { HomeFeedResponse, Params } from "./types.ts"
+import { PLATFORM, SPACE_URL_PREFIX, LIVE_ROOM_URL_PREFIX, HARDCODED_THUMBNAIL_QUALITY, HARDCODED_ZERO, local_http } from "./constants.ts"
+import { get_local_state, get_local_storage_cache } from "./state.ts"
+import { create_url, log_network_call, trace, assert_exhaustive } from "./utilities.ts"
 
 export function getHome() {
     return new HomePager(0, 12)

@@ -32,7 +32,7 @@
         "tslib": "^2.8.1"
     },
     "scripts": {
-        "test": "tsc && node --no-experimental-strip-types --test 'dist/**/*.test.js'",
+        "test": "node --experimental-transform-types --test 'src/**/*.test.ts'",
         "build": "rollup -c",
         "build:watch": "rollup -c -w",
         "lint": "npx eslint ."
