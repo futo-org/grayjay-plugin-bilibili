@@ -6,6 +6,7 @@ const dest = './build';
 
 export default {
   input: 'src/BiliBiliScript.ts',
+  treeshake: true,
   output: {
     file: `${dest}/BiliBiliScript.js`,
     format: 'cjs',
