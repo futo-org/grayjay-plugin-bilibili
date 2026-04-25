@@ -7,7 +7,7 @@ import type {
     RequestMetadata
 } from "./types.ts"
 import { SPACE_URL_PREFIX, FAVORITES_URL_PREFIX, WATCH_LATER_URL, local_http } from "./constants.ts"
-import { create_url, execute_requests, log_network_call } from "./utilities.ts"
+import { create_url, execute_requests, log_network_call, trace } from "./utilities.ts"
 import { nav_request } from "./enable.ts"
 import { watch_later_request } from "./playlists.ts"
 import { space_favorites_request } from "./channel_contents.ts"
@@ -18,13 +18,20 @@ export function getUserSubscriptions() {
     }
     const nav_response: LoggedInNavResponse = JSON.parse(nav_request(true).body)
     const subscriptions: string[] = []
-    let total = Number.MAX_SAFE_INTEGER
+    let total_pages: number | null = null
     let page = 1
     const page_size = 20
-    while (subscriptions.length < total) {
-        const subscriptions_response: UserSubscriptionsResponse = JSON.parse(user_subscriptions_request(nav_response.data.mid, page, page_size).body)
-        total = subscriptions_response.data.total
-        subscriptions.push(...subscriptions_response.data.list.map(function (subscription) { return `${SPACE_URL_PREFIX}${subscription.mid}` }))
+    while (total_pages === null || page <= total_pages) {
+        try {
+            const subscriptions_response: UserSubscriptionsResponse = JSON.parse(user_subscriptions_request(nav_response.data.mid, page, page_size).body)
+            total_pages = Math.ceil(subscriptions_response.data.total / page_size)
+            subscriptions.push(...subscriptions_response.data.list.map(function (subscription) { return `${SPACE_URL_PREFIX}${subscription.mid}` }))
+        } catch {
+            trace(`Failed to load subscriptions page ${page}`, { showToast: true })
+            if (total_pages === null) {
+                break
+            }
+        }
         page += 1
     }
 

@@ -219,8 +219,8 @@ export function create_url(base_url: string, params: Params): URL {
     return url
 }
 
-export function trace(msg: string) {
-    if (get_local_settings()?.verboseNotifications) {
+export function trace(msg: string, { showToast = false } = {}) {
+    if (get_local_settings()?.verboseNotifications || showToast) {
         bridge.toast(msg)
     }
     log(msg)
