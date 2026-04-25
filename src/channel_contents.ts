@@ -534,40 +534,23 @@ export class SpaceVideosContentPager extends VideoPager {
     private readonly space_id: number
     constructor(space_id: number, initial_page: number, page_size: number, order: Order) {
         let space_info = get_local_storage_cache().space_cache.get(space_id)
-        let space_videos_response: SpaceVideosSearchResponse
         if (space_info === undefined) {
             const requests: [
-                RequestMetadata<MaybeSpaceVideosSearchResponse>,
                 RequestMetadata<SpaceResponse>,
                 RequestMetadata<{ data: { follower: number } }>
             ] = [{
-                request(builder) {
-                    return space_videos_request(
-                        space_id,
-                        initial_page,
-                        page_size,
-                        undefined,
-                        order,
-                        builder)
-                },
-                process(response) {
-                    if (!response.isOk) { return { code: -352 as const } }
-                    return JSON.parse(response.body)
-                }
-            }, {
                 request(builder) { return space_request(space_id, builder) },
                 process(response) { return JSON.parse(response.body) }
             }, {
                 request(builder) { return fan_count_request(space_id, builder) },
                 process(response) { return JSON.parse(response.body) }
             }]
-            const results = execute_requests(requests)
-            const space = results[1]
+            const [space, fan_count] = execute_requests(requests)
             if (space.code !== 0) {
                 throw new ScriptException("Failed to load space info")
             }
             space_info = {
-                num_fans: results[2].data.follower,
+                num_fans: fan_count.data.follower,
                 name: space.data.name,
                 face: space.data.face,
                 live_room: space.data.live_room === null ? null : {
@@ -580,20 +563,13 @@ export class SpaceVideosContentPager extends VideoPager {
                 }
             }
             get_local_storage_cache().space_cache.set(space_id, space_info)
-            if (results[0].code === -352) {
-                throw new ScriptException("rate limited")
-            }
-            space_videos_response = results[0]
-
-        } else {
-            const maybe_space_videos_response: MaybeSpaceVideosSearchResponse = JSON.parse(
-                space_videos_request(space_id, initial_page, page_size, undefined, undefined).body)
-            if (maybe_space_videos_response.code === -352) {
-                throw new ScriptException("rate limited")
-            }
-            space_videos_response = maybe_space_videos_response
-
         }
+        const maybe_space_videos_response: MaybeSpaceVideosSearchResponse = JSON.parse(
+            space_videos_request(space_id, initial_page, page_size, undefined, order).body)
+        if (maybe_space_videos_response.code === -352) {
+            throw new ScriptException("rate limited")
+        }
+        const space_videos_response: SpaceVideosSearchResponse = maybe_space_videos_response
 
         const has_more = space_videos_response.data.page.count > initial_page * page_size
         super(
@@ -1058,36 +1034,21 @@ export class ChannelVideoResultsPager extends ContentPager {
     private readonly space_info: CoreSpaceInfo
     constructor(query: string, space_id: number, initial_page: number, page_size: number, order: Order) {
         let space_info = get_local_storage_cache().space_cache.get(space_id)
-        let search_response: SpaceVideosSearchResponse
         if (space_info === undefined) {
             const requests: [
                 RequestMetadata<SpaceResponse>,
-                RequestMetadata<{ data: { follower: number } }>,
-                RequestMetadata<MaybeSpaceVideosSearchResponse>
+                RequestMetadata<{ data: { follower: number } }>
             ] = [{
                 request(builder) { return space_request(space_id, builder) },
                 process(response) { return JSON.parse(response.body) }
             }, {
                 request(builder) { return fan_count_request(space_id, builder) },
                 process(response) { return JSON.parse(response.body) }
-            }, {
-                request(builder) {
-                    return space_videos_request(space_id, initial_page, page_size, query, order, builder)
-                },
-                process(response) {
-                    if (!response.isOk) { return { code: -352 as const } }
-                    return JSON.parse(response.body)
-                }
             }]
-
-            const [space, fan_count_response, local_search_response] = execute_requests(requests)
-            if (local_search_response.code === -352) {
-                throw new ScriptException("rate limited")
-            }
+            const [space, fan_count_response] = execute_requests(requests)
             if (space.code !== 0) {
                 throw new ScriptException("Failed to load space info")
             }
-            search_response = local_search_response
             space_info = {
                 num_fans: fan_count_response.data.follower,
                 name: space.data.name,
@@ -1102,14 +1063,13 @@ export class ChannelVideoResultsPager extends ContentPager {
                 }
             }
             get_local_storage_cache().space_cache.set(space_id, space_info)
-        } else {
-            const local_search_response: MaybeSpaceVideosSearchResponse = JSON.parse(
-                space_videos_request(space_id, initial_page, page_size, query, order).body)
-            if (local_search_response.code === -352) {
-                throw new ScriptException("rate limited")
-            }
-            search_response = local_search_response
         }
+        const local_search_response: MaybeSpaceVideosSearchResponse = JSON.parse(
+            space_videos_request(space_id, initial_page, page_size, query, order).body)
+        if (local_search_response.code === -352) {
+            throw new ScriptException("rate limited")
+        }
+        const search_response: SpaceVideosSearchResponse = local_search_response
 
         const more = search_response.data.page.count > initial_page * page_size
         super(format_space_videos(search_response, space_id, space_info), more)
