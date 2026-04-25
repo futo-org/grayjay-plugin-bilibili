@@ -34,6 +34,7 @@
     "scripts": {
         "test": "tsc && node --no-experimental-strip-types --test 'dist/**/*.test.js'",
         "build": "rollup -c",
+        "build:watch": "rollup -c -w",
         "lint": "npx eslint ."
     }
 }

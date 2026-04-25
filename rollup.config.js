@@ -4,15 +4,6 @@ import del from 'rollup-plugin-delete';
 
 const dest = './build';
 
-function stripExports() {
-  return {
-    name: 'strip-exports',
-    renderChunk(code) {
-      return { code: code.replace(/^exports\.\w+\s*=\s*\w+;$/gm, ''), map: null }
-    }
-  }
-}
-
 export default {
   input: 'src/BiliBiliScript.ts',
   output: {
@@ -26,7 +17,6 @@ export default {
       tsconfig: './tsconfig.json',
       exclude: ['src/**/*.test.ts'],
     }),
-    stripExports(),
     copy({
       targets: [
         { src: 'src/BiliBiliConfig.json', dest },
