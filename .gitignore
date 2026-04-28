@@ -5,5 +5,5 @@ tsconfig.tsbuildinfo
 _dist
 
 !eslint.config.js
+!rollup.config.js
 !build/*
-build/types.js*

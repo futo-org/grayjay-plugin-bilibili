@@ -7,7 +7,7 @@
     "sourceUrl": "https://plugins.grayjay.app/Bilibili/BiliBiliConfig.json",
     "repositoryUrl": "https://gitlab.futo.org/videostreaming/plugins/bilibili",
     "scriptUrl": "./BiliBiliScript.js",
-    "version": 32,
+    "version": 33,
     "iconUrl": "./BiliBiliIcon.png",
     "id": "cf8ea74d-ad9b-489e-a083-539b6aa8648c",
     "scriptSignature": "",
@@ -47,9 +47,22 @@
             "description": "Show toast notifications for plugin trace messages and failed requests.",
             "type": "Boolean",
             "default": "false"
+        },
+        {
+            "variable": "multipartNextOnlyRecommendations",
+            "name": "Next Multi-part Videos Only",
+            "description": "For multi-part videos, only show later parts in recommendations and exclude unrelated videos.",
+            "type": "Boolean",
+            "default": "true"
         }
     ],
     "changelog": {
+        "33": [
+            "Fix: Handle subscriptions import pagination and subscription page load failures gracefully;",
+            "Fix: Loading comment replies;",
+            "Improvement: Add multi-part video support as recommendations;",
+            "Improvement: Adjust build system;"
+        ],
         "32": [
             "Fix: Loading home content;",
             "Fix: Improve handling of HTTP 412 errors on channel content loading;",

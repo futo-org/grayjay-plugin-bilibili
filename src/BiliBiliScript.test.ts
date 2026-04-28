@@ -1,24 +1,22 @@
-//#region imports
 import { before, describe, test } from "node:test"
 import assert from "node:assert"
-// initializes global state
 import "@kaidelorenzo/grayjay-polyfill"
+import "./BiliBiliScript.ts"
 
-import {
-    getMixinKey,
-    mixin_constant_request,
-    process_mixin_constant,
-    interleave_two,
-    load_video_details,
-    create_signed_url,
-    process_wbi_keys,
-    nav_request,
-    init_local_storage
-} from "./BiliBiliScript.js"
-import { Params } from "./types.js"
-//#endregion
+import { getMixinKey, mixin_constant_request, process_mixin_constant, process_wbi_keys, nav_request, init_local_storage } from "./enable.ts"
+import { interleave_two, create_signed_url } from "./utilities.ts"
+import { get_multipart_recommendation_plan, load_video_details } from "./content.ts"
+import { get_local_settings, set_local_settings } from "./state.ts"
+import type { Params, VideoDetailResponse } from "./types.ts"
 
 const MIXIN_CONSTANT = [46, 47, 18, 2, 53, 8, 23, 32, 15, 50, 10, 31, 58, 3, 45, 35, 27, 43, 5, 49, 33, 9, 42, 19, 29, 28, 14, 39, 12, 38, 41, 13, 37, 48, 7, 16, 24, 55, 40, 61, 26, 17, 0, 1, 60, 51, 30, 4, 22, 25, 54, 21, 56, 59, 6, 63, 57, 62, 11, 36, 20, 34, 44, 52] as const
+const MULTIPART_PAGES_FIXTURE: VideoDetailResponse["data"]["View"]["pages"] = [
+    { cid: 1, page: 1, part: "Part 1", duration: 60, first_frame: "https://example.com/1.jpg" },
+    { cid: 2, page: 2, part: "Part 2", duration: 60, first_frame: "https://example.com/2.jpg" },
+    { cid: 3, page: 3, part: "Part 3", duration: 60, first_frame: "https://example.com/3.jpg" },
+    { cid: 4, page: 4, part: "Part 4", duration: 60, first_frame: "https://example.com/4.jpg" },
+    { cid: 5, page: 5, part: "Part 5", duration: 60, first_frame: "https://example.com/5.jpg" }
+]
 
 describe("script module", { skip: false }, () => {
     before(() => init_local_storage())
@@ -36,6 +34,18 @@ describe("script module", { skip: false }, () => {
         } else {
             assert.strictEqual(result[1].data.dash.duration, 164)
         }
+    })
+    test("multipart next-only setting excludes earlier parts and related videos", { skip: false }, () => {
+        const recommendation_plan = get_multipart_recommendation_plan(MULTIPART_PAGES_FIXTURE, 3, true)
+
+        assert.deepStrictEqual(recommendation_plan.pages.map((page) => page.page), [4, 5])
+        assert.strictEqual(recommendation_plan.includeRelatedVideos, false)
+    })
+    test("multipart recommendations include all other parts and related videos by default", { skip: false }, () => {
+        const recommendation_plan = get_multipart_recommendation_plan(MULTIPART_PAGES_FIXTURE, 3, false)
+
+        assert.deepStrictEqual(recommendation_plan.pages.map((page) => page.page), [1, 2, 4, 5])
+        assert.strictEqual(recommendation_plan.includeRelatedVideos, true)
     })
 })
 describe("utility functions", () => {
@@ -89,5 +99,9 @@ describe("utility functions", () => {
         const a = [1, 2, 3, 4]
         const b = ["a", "b", "c"]
         assert.deepStrictEqual(interleave_two(a, b), [1, "a", 2, "b", 3, "c", 4])
+    })
+    test("multipart recommendation setting is normalized to boolean", { skip: false }, () => {
+        set_local_settings({ verboseNotifications: false, multipartNextOnlyRecommendations: true })
+        assert.strictEqual(get_local_settings().multipartNextOnlyRecommendations, true)
     })
 })

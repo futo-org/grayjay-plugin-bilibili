@@ -1,3 +1,5 @@
+'use strict';
+
 const PLATFORM = "BiliBili";
 const CONTENT_DETAIL_URL_REGEX = /^https:\/\/(www\.|live\.|t\.|m\.|)(bilibili\.com|b23\.tv)\/(bangumi\/play\/ep|video\/|opus\/|cheese\/play\/ep|)(\d+|[0-9a-zA-Z]{7,12}|av[0-9]{15})(\/|\?|$)|^https:\/\/www\.bilibili\.tv\/[a-z]{2}\/video\/(\d+)(\/|\?|$)/;
 const PLAYLIST_URL_REGEX = /^https:\/\/(www|space)\.bilibili.com\/(\d+|)(bangumi\/play\/ss|cheese\/play\/ss|medialist\/detail\/ml|festival\/|\/channel\/collectiondetail\?sid=|\/channel\/seriesdetail\?sid=|\/favlist\?fid=|watchlater\/)(\d+|[0-9a-zA-Z]+|.*#\/list)(\/|\?|$)/;
@@ -29,7 +31,7 @@ const post_body_for_ExClimbWuzhi = JSON.stringify({
             "adca": OS,
             "6bc5": WEBGL_VENDOR,
             // PNG on the triangle rendered by the webgl fingerprint library
-            "bfe9": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAACWCAYAAABkW7XSAAAJkUlEQVR4Xu3dXYgkVxmA4e/09CAhBAURE0JIFpSwF/EvJAi5sEbIRVBQCKKCXgQFBc1FQFFQmG6TiyASQcEIEfRCRRRURFQU7FHxB1Yzy8yyA7OLm2R1jYkYzSa7JBun5Ouq3q7uru6u6qquOj/vc73MLGztyzlfn1NtBAAcYRz5ewIAwQLgDlZYAJxBsAA4g2ABcAbBAuAMggXAGQQLgDMIFgBnECwAziBYAJxBsAA4g2ABcAbBAuAMggXAGQQLgDMIFgBnECwAziBYAJxBsFC7K7FEXZHIGOnV/sMRNIKF2qXBGojIljGyU/svQLAIFmp3FMvAiET6g43hGUN9CBZqlw2WiPTZGqIuBAu1O4olnnqwiBZqQbBQK51fbchwSziNaKEygoVavRLLoKOfEOb/VIbwqIRgoVZLgsUQHpUQLNTqlVjijn46OP+n7hgjW7X+UgSDYKE2Or8yMtwSLnuwmGdhJQQLtbmSnr8qECxFtFAawUJtSgZLMYRHKQQLtbmSnr8quMIa4iQ8yiBYqMXl5MLz8PxVNljx8nkWQ3gURrBQi8ux9Loi29PBKoh5FgohWKjFy+nAfcVgKaKFpQgWavFS5vxVmRnWFKKFhQgWKtP5VSdz/qpCsBjCg2BhvV5M51ejUFUJlghDeMzHCguVXU4vPNcULMXWELkIFiq7nM6vagwW0QLBQv0upuevNFY1B4toYQYrLFSi86uOyHB+tYZgMYTHBIKFSi5lLjyvI1gM4ZFFsFDJpcz9wTUFi60hriJYWJnOr0bvb1/XljCDTw5BsLC6i7H0NjL3B9e4whohWoFjhYWVvZD5wokGVlgjvEMrYAQLK3th6v5gAyssxetoAkawsJLnYok2p+4PNhQsxdYwUAQLK2k5WEQrUAQLK3k+5/5ggyusEVZagSFYWMnzOfcHWwiWYggfEIKF0nQ7qOevpj8ZbClYXN8JCMFCabYFiyF8OAgWStP5lcjwLaMTq6q2Vlgp5lkBIFgo7b9z7g+2HCxWWgEgWChFt4P6/vbRt+NkI2VBsBRDeI8RLJTiQLAYwnuMYKGU5xbcH7RkhaW4vuMpgoVSHAkW8yxPESwU9mzm/e0Wz7Cy+OTQMwQLhTkYLMUQ3iMEC4X9O/P+dkdWWEPG8Jz7gmChMFeDxRDeHwQLheh2UM9fLTrdbtGnhHmYZ3mAYKEQD4KliJbjCBYKeTbz/qt5p9stX2GNEC2HESwUYmewNJFHhf7+WQzh3UWwsNQ/MuevHJ5hZXES3lEEC0t5GCzF1tBBBAtLPZM5f+XJCmuEaDmGYGEpj4PFSssxBAtLPTP1wj7HPyWcwRDeHQQLC+n8Sr9wInsVx7dgcRLeHQQLCz19JINOLJHnwdLTEX2zKT0eB7sRLCwO1svD6zj+B0vF0jevIlo2I1hYHKxLEk9vAT3cEo5ptK4lWrYiWJjr/EWJNtMLz95vCSdtmetkh0fDPgQLc134T7IdDGqFldgxr5EtHg37ECzMD9a/JoPVTf+k11vCEd0avo6toW0IFuYH65/J/CrAFVZCPzm8gWjZhGAh1/nzEm108l/YZ8UKK9Z3Hzfwj6fRuolo2aKJf3I46MJTMpB0fhXsCmvkf7JljjGEtwHBQq4L5whWljnG/xUbECzk+vsZied9M44VW8Km6dbwVraGbSNYmHH+QKKOmbw/GNg5rHz6yeFxotUmgoUZT+5Lr2tkmxVWDo3WbUSrLQQLsyusvdkLz6ywMo5ky7yVIXwbCBZmg/X47P3BNoLV1MmFVZi38X+nDQQLE879UaLuRnL+ii3hQjvmTq7vNI1gYTJYv5detyPbBKsA/eTwLuZZTSJYmPDU74afDs5ceG5jS+gEjdY7iFZTCBYmPLmTf3+QYC0Qy5bZYgjfBIKFq879SqLOnPuDlYNl8wS9Kl1l3c0qqwkEC+Ng/Vx6nXR+tf4Zlj56WjHHaazuIVZNIVi46omfjedX6w+W4/QA6bsIVdMIFsbB+sn8+4OVt4S+0FC9h1C1hWBh6MyPkve3zzt7FXywdOt3L6FqG8FCEqwfSLS54MJzsMHSFdX7CJUtCBaG/vq92e8fnLfaCuL1MhqqDxIq2xAsJMH6zuL7g8GssHTr92FCZSuCBTnzzfH729ufYRk5kni4imvUkfT195n7iJXNCBbkzGMSbSy58Oz1Cku3fx8hVC4gWJCzj+V/Yeq81ZY3Myzd/n2MULmEYEHOPrr8/qBXKywN1ScIlYsIVuAOvpocZ8j7wlTvVli69bufULmMYAXu4MsBBEtD9QCh8gHBCtzhI8n7271cYenW79OEyicEK3CHXxzPr4oM04uGrdUHS1dUnyFUPmr1uUK7Dh4cH2coGqKif66VBytOz1J9jlj5qpXnCnYYBkvGA3enV1i6/dsmVL4jWAE73DYDkfjq/Mq5YOnTq6H6AqEKBcEK2OHnZSDpF04U3eoV/XMNPFh98xChCk0DzxVsdPBZiTpTr5NxYoWlA/WHCVWoCFagDj7lWLA0VF8iVKEjWIE6eEAGHSNR2Ss3LWwJ++YRQoUEwQrUwf15wTJi0le7WPAlFH3zFUKFSQQrQPuflKgbJ8cZrFthjc5SfY1YYRbBCtD+xyXqpuev1h2sI5EyL+Prm68TKsxHsAJ0+qPj7x9cd7AK6ptvECosR7ACdPo+S4Kln/x9i1ChOIIVmP0PJccZ8j7ta+wclobq24QK5RGswOx/QKJOp7Vg9c13CRVWR7ACc+r94+1gY58S6orq+4QK1RGswJy6t8Fgaah+SKhQH4IVmFPvlbjKu9qLnHQ3Iv3h6u3HxAr1IlgB2X23RJsyXGHlhqeOobuI9Dd/SqiwHgQrIHv3JN8/uI5g6fbvml8QKqwXwQrI3t2z9werHhzV7d+1vyRUaAbBCsjeO5MvnKhjhaVbv1f/mlChWQQrELuRRBs5F57LrrB06/fa3xIqtINgBeLkXcn8atUVVhxL//V/IFRoF8EKxMm3rxYsnVHd8CdCBTsQrECcvGP8halFZli69dPV2I1/JlawB8EKwO5bJDJzLjznzbA0VjefJFSwD8EKwF/eJL0Nke0Cp9T7x/YIFexFsAKwe1wGxiQD97yhu86p3niaUMF+BCsAu7fm3x/Urd/xQ0IFdxAsz514Q/L+9uysKhbp33aWUME9BMtzJ26RXldkW/+hdev35icIFdxFsDz3+E0yiGP5ze1/I1RwH8Hy3InrpXfH08QKfiBYAJxBsAA4g2ABcAbBAuAMggXAGQQLgDMIFgBn/B/aIiC1CbViVwAAAABJRU5ErkJggg=="
+            "bfe9": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAACWCAYAAABkW7XSAAAJkUlEQVR4Xu3dXYgkVxmA4e/09CAhBAURE0JIFpSwF/EvJAi5sEbIRVBQCKKCXgQFBc1FQFFQmG6TiyASQcEIEfRCRRRURFQU7FHxB1Yzy8yyA7OLm2R1jYkYzSa7JBun5Ouq3q7uru6u6qquOj/vc73MLGztyzlfn1NtBAAcYRz5ewIAwQLgDlZYAJxBsAA4g2ABcAbBAuAMggXAGQQLgDMIFgBnECwAziBYAJxBsAA4g2ABcAbBAuAMggXAGQQLgDMIFmp3FMvAiET6g43hGUN9CBZqlw2WiPTZGqIuBAu1O4olnnqwiBZqQbBQK51fbchwSziNaKEygoVavRLLoKOfEOb/VIbwqIRgoVZLgsUQHpUQLNTqlVjijn46OP+n7hgjW7X+UgSDYKE2Or8yMtwSLnuwmGdhJQQLtbmSnr8qECxFtFAawUJtSgZLMYRHKQQLtbmSnr8quMIa4iQ8yiBYqMXl5MLz8PxVNljx8nkWQ3gURrBQi8ux9Loi29PBKoh5FgohWKjFy+nAfcVgKaKFpQgWavFS5vxVmRnWFKKFhQgWKtP5VSdz/qpCsBjCg2BhvV5M51ejUFUJlghDeMzHCguVXU4vPNcULMXWELkIFiq7nM6vagwW0QLBQv0upuevNFY1B4toYQYrLFSi86uOyHB+tYZgMYTHBIKFSi5lLjyvI1gM4ZFFsFDJpcz9wTUFi60hriJYWJnOr0bvb1/XljCDTw5BsLC6i7H0NjL3B9e4whohWoFjhYWVvZD5wokGVlgjvEMrYAQLK3th6v5gAyssxetoAkawsJLnYok2p+4PNhQsxdYwUAQLK2k5WEQrUAQLK3k+5/5ggyusEVZagSFYWMnzOfcHWwiWYggfEIKF0nQ7qOevpj8ZbClYXN8JCMFCabYFiyF8OAgWStP5lcjwLaMTq6q2Vlgp5lkBIFgo7b9z7g+2HCxWWgEgWChFt4P6/vbRt+NkI2VBsBRDeI8RLJTiQLAYwnuMYKGU5xbcH7RkhaW4vuMpgoVSHAkW8yxPESwU9mzm/e0Wz7Cy+OTQMwQLhTkYLMUQ3iMEC4X9O/P+dkdWWEPG8Jz7gmChMFeDxRDeHwQLheh2UM9fLTrdbtGnhHmYZ3mAYKEQD4KliJbjCBYKeTbz/qt5p9stX2GNEC2HESwUYmewNJFHhf7+WQzh3UWwsNQ/MuevHJ5hZXES3lEEC0t5GCzF1tBBBAtLPZM5f+XJCmuEaDmGYGEpj4PFSssxBAtLPTP1wj7HPyWcwRDeHQQLC+n8Sr9wInsVx7dgcRLeHQQLCz19JINOLJHnwdLTEX2zKT0eB7sRLCwO1svD6zj+B0vF0jevIlo2I1hYHKxLEk9vAT3cEo5ptK4lWrYiWJjr/EWJNtMLz95vCSdtmetkh0fDPgQLc134T7IdDGqFldgxr5EtHg37ECzMD9a/JoPVTf+k11vCEd0avo6toW0IFuYH65/J/CrAFVZCPzm8gWjZhGAh1/nzEm108l/YZ8UKK9Z3Hzfwj6fRuolo2aKJf3I46MJTMpB0fhXsCmvkf7JljjGEtwHBQq4L5whWljnG/xUbECzk+vsZied9M44VW8Km6dbwVraGbSNYmHH+QKKOmbw/GNg5rHz6yeFxotUmgoUZT+5Lr2tkmxVWDo3WbUSrLQQLsyusvdkLz6ywMo5ky7yVIXwbCBZmg/X47P3BNoLV1MmFVZi38X+nDQQLE878UaLuRnL+ii3hQjvmTq7vNI1gYTJYv5detyPbBKsA/eTwLuZZTSJYmPDU74afDs5ceG5jS+gEjdY7iFZTCBYmPLmTf3+QYC0Qy5bZYgjfBIKFq879SqLOnPuDlYNl8wS9Kl1l3c0qqwkEC+Ng/Vx6nXR+tf4Zlj56WjHHaazuIVZNIVi46omfjedX6w+W4/QA6bsIVdMIFsbB+sn8+4OVt4S+0FC9h1C1hWBh6MyPkve3zzt7FXywdOt3L6FqG8FCEqwfSLS54MJzsMHSFdX7CJUtCBaG/vq92e8fnLfaCuL1MhqqDxIq2xAsJMH6zuL7g8GssHTr92FCZSuCBTnzzfH729ufYRk5kni4imvUkfT195n7iJXNCBbkzGMSbSy58Oz1Cku3fx8hVC4gWJCzj+V/Yeq81ZY3Myzd/n2MULmEYEHOPrr8/qBXKywN1ScIlYsIVuAOvpocZ8j7wlTvVli69bufULmMYAXu4MsBBEtD9QCh8gHBCtzhI8n7271cYenW79OEyicEK3CHXxzPr4oM04uGrdUHS1dUnyFUPmr1uUK7Dh4cH2coGqKif66VBytOz1J9jlj5qpXnCnYYBkvGA3enV1i6/dsmVL4jWAE73DYDkfjq/Mq5YOnTq6H6AqEKBcEK2OHnZSDpF04U3eoV/XMNPFh98xChCk0DzxVsdPBZiTpTr5NxYoWlA/WHCVWoCFagDj7lWLA0VF8iVKEjWIE6eEAGHSNR2Ss3LWwJ++YRQoUEwQrUwf15wTJi0le7WPAlFH3zFUKFSQQrQPuflKgbJ8cZrFthjc5SfY1YYRbBCtD+xyXqpuev1h2sI5EyL+Prm68TKsxHsAJ0+qPj7x9cd7AK6ptvECosR7ACdPo+S4Kln/x9i1ChOIIVmP0PJccZ8j7ta+wclobq24QK5RGswOx/QKJOp7Vg9c13CRVWR7ACc+r94+1gY58S6orq+4QK1RGswJy6t8Fgaah+SKhQH4IVmFPvlbjKu9qLnHQ3Iv3h6u3HxAr1IlgB2X23RJsyXGHlhqeOobuI9Dd/SqiwHgQrIHv3JN8/uI5g6fbvml8QKqwXwQrI3t2z9werHhzV7d+1vyRUaAbBCsjeO5MvnKhjhaVbv1f/mlChWQQrELuRRBs5F57LrrB06/fa3xIqtINgBeLkXcn8atUVVhxL//V/IFRoF8EKxMm3rxYsnVHd8CdCBTsQrECcvGP8halFZli69dPV2I1/JlawB8EKwO5bJDJzLjznzbA0VjefJFSwD8EKwF/eJL0Nke0Cp9T7x/YIFexFsAKwe1wGxiQD97yhu86p3niaUME9BMtzJ16Q/L+9uysKhbp33aWUME9BMtzJ26RXldkW/+hdev35icIFdxFsDz3+E0yiGP5ze1/I1RwH8Hy3InrpXfH08QKfiBYAJxBsAA4g2ABcAbBAuAMggXAGQQLgDMIFgBn/B/aIiC1CbViVwAAAABJRU5ErkJggg=="
                 .slice(-50),
             "b8ce": USER_AGENT
         },
@@ -55,51 +57,438 @@ Type.Order.Favorites = "Most favorited";
 Type.Order.Chronological = "最新发布";
 Type.Order.Views = "最多播放";
 Type.Order.Favorites = "最多收藏";
-/** A local cache of values unique to each plugin instance (some of this data should be saved as state shared among instances) */
+
 let local_storage_cache;
-/** State */
 let local_state;
 let local_settings;
-//#endregion
-//#region source methods
-const local_source = {
-    enable,
-    disable,
-    saveState,
-    getHome,
-    searchSuggestions,
-    search,
-    getSearchCapabilities,
-    isContentDetailsUrl,
-    getContentDetails,
-    isChannelUrl,
-    getChannel,
-    getChannelContents,
-    getChannelCapabilities,
-    searchChannelContents,
-    getSearchChannelContentsCapabilities,
-    getChannelPlaylists,
-    searchChannels,
-    getComments,
-    getSubComments,
-    isPlaylistUrl,
-    getPlaylist,
-    searchPlaylists,
-    getLiveChatWindow,
-    getUserPlaylists,
-    getUserSubscriptions
-};
-init_source(local_source);
-function init_source(local_source) {
-    for (const method_key of Object.keys(local_source)) {
-        // @ts-expect-error assign to readonly constant source object
-        source[method_key] = local_source[method_key];
+function get_local_storage_cache() { return local_storage_cache; }
+function set_local_storage_cache(value) { local_storage_cache = value; }
+function get_local_state() { return local_state; }
+function set_local_state(value) { local_state = value; }
+function get_local_settings() { return local_settings; }
+function set_local_settings(value) { local_settings = value; }
+
+// TODO this structure isn't ideal because each pager will make http requests
+// it would be ideal if all of those http requests were combined into a single batch request
+// we could still reuse the code somehow but it will be trickier
+class CompositeContentPager extends ContentPager {
+    pagers;
+    constructor(pagers) {
+        const results = interleave(pagers.map((pager) => pager.results));
+        const no_more_results = pagers.every((pager) => !pager.hasMore);
+        super(results, !no_more_results);
+        this.pagers = pagers;
+    }
+    nextPage() {
+        this.pagers = this.pagers.flatMap((pager) => {
+            if (pager.hasMore) {
+                pager.nextPage();
+                return pager;
+            }
+            return [];
+        });
+        const results = interleave(this.pagers.map((pager) => pager.results));
+        const no_more_results = this.pagers.every((pager) => !pager.hasMore);
+        this.results = results;
+        this.hasMore = !no_more_results;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
     }
 }
-//#endregion
-//#region enable
+class CompositePlaylistPager extends PlaylistPager {
+    pagers;
+    constructor(pagers) {
+        const results = interleave(pagers.map((pager) => pager.results));
+        const no_more_results = pagers.every((pager) => !pager.hasMore);
+        super(results, !no_more_results);
+        this.pagers = pagers;
+    }
+    nextPage() {
+        this.pagers = this.pagers.flatMap((pager) => {
+            if (pager.hasMore) {
+                pager.nextPage();
+                return pager;
+            }
+            return [];
+        });
+        const results = interleave(this.pagers.map((pager) => pager.results));
+        const no_more_results = this.pagers.every((pager) => !pager.hasMore);
+        this.results = results;
+        this.hasMore = !no_more_results;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function assert_exhaustive(value, exception_message) {
+    log(["BiliBili log:", value]);
+    if (exception_message !== undefined) {
+        return new ScriptException(exception_message);
+    }
+    return;
+}
+function string_to_bytes(str) {
+    const result = [];
+    for (let i = 0; i < str.length; i++) {
+        result.push(str.charCodeAt(i));
+    }
+    return new Uint8Array(result);
+}
+function get_random_int_inclusive(min, max) {
+    const minCeiled = Math.ceil(min);
+    const maxFloored = Math.floor(max);
+    return Math.floor(Math.random() * (maxFloored - minCeiled + 1) + minCeiled); // The maximum is inclusive and the minimum is inclusive
+}
+/**
+ * Parses a time in minutes and seconds into a unix epoch timestamp
+ * @param minutes_seconds "20:45"
+ * @returns
+ */
+function parse_minutes_seconds(minutes_seconds) {
+    const parsed_length = minutes_seconds.match(/^(\d+):(\d+)/);
+    if (parsed_length === null) {
+        throw new ScriptException("unreachable regex error");
+    }
+    const minutes = parsed_length[1];
+    const seconds = parsed_length[2];
+    if (minutes === undefined || seconds === undefined) {
+        throw new ScriptException("unreachable regex error");
+    }
+    const duration = parseInt(minutes) * 60 + parseInt(seconds);
+    return duration;
+}
+/**
+ * Converts subtitle data to the WebVTT format
+ * @param subtitles_data
+ * @param name
+ * @returns
+ */
+function convert_subtitles(subtitles_data, name) {
+    let text = `WEBVTT ${name}\n`;
+    text += "\n";
+    for (const item of subtitles_data.body) {
+        text += `${item.sid}\n`;
+        text += `${seconds_to_WebVTT_timestamp(item.from)} --> ${seconds_to_WebVTT_timestamp(item.to)}\n`;
+        text += `${item.content}\n`;
+        text += "\n";
+    }
+    return text;
+}
+/**
+ * Converts seconds to the timestamp format used in WebVTT
+ * @param seconds
+ * @returns
+ */
+function seconds_to_WebVTT_timestamp(seconds) {
+    return new Date(seconds * 1000).toISOString().substring(11, 23);
+}
+function interleave(arrays) {
+    const maxLength = Math.max(...arrays.map(arr => arr.length));
+    const result = [];
+    for (let i = 0; i < maxLength; i++) {
+        arrays.forEach((array) => {
+            if (i < array.length) {
+                const val = array[i];
+                if (val === undefined) {
+                    throw new ScriptException("unreachable");
+                }
+                result.push(val);
+            }
+        });
+    }
+    return result;
+}
+/**
+ * Interleaves two arrays starting with values from the longer array or from a if a and b are the same length
+ * @param a
+ * @param b
+ * @returns
+ */
+function interleave_two(a, b) {
+    const [first, second] = b.length > a.length ? [b, a] : [a, b];
+    return first.flatMap(function (a_value, index) {
+        const b_value = second[index];
+        if (second[index] === undefined) {
+            return a_value;
+        }
+        return b_value !== undefined ? [a_value, b_value] : a_value;
+    });
+}
+function log_network_call(before_run_timestamp) {
+    trace(`made 1 network request taking ${Date.now() - before_run_timestamp} milliseconds`);
+}
+function create_signed_url(base_url, params, special_params) {
+    const local_state = get_local_state();
+    const augmented_params = {
+        ...params,
+        // timestamp
+        wts: Math.round(Date.now() / 1e3).toString(),
+        // device fingerprint values
+        dm_img_inter: local_state.dm_img_inter,
+        dm_img_str: local_state.dm_img_str,
+        dm_cover_img_str: local_state.dm_cover_img_str,
+        dm_img_list: "[]",
+    } ;
+    const sorted_query_string = Object
+        .entries(augmented_params)
+        .sort(function (a, b) { return a[0].localeCompare(b[0]); })
+        .map(function ([name, value]) {
+        return `${name}=${encodeURIComponent(value)}`;
+    })
+        .join("&");
+    const w_rid = local_utility.md5String(sorted_query_string + local_state.mixin_key);
+    return new URL(`${base_url}?${sorted_query_string}&w_rid=${w_rid}`);
+}
+function create_url(base_url, params) {
+    const url = new URL(base_url);
+    for (const [name, value] of Object.entries(params)) {
+        url.searchParams.set(name, value);
+    }
+    return url;
+}
+function get_requested_video_page(url) {
+    const page = new URL(url).searchParams.get("p");
+    if (page === null) {
+        return undefined;
+    }
+    const parsed_page = parseInt(page);
+    return Number.isNaN(parsed_page) || parsed_page < 1 ? undefined : parsed_page;
+}
+function trace(msg, { showToast = false } = {}) {
+    if (get_local_settings()?.verboseNotifications || showToast) {
+        bridge.toast(msg);
+    }
+    log(msg);
+}
+function session_cookie() {
+    const local_state = get_local_state();
+    return `buvid3=${local_state.buvid3}; buvid4=${local_state.buvid4}; buvid_fp=${local_state.buvid_fp}; b_nut=${local_state.b_nut}`;
+}
+/**
+ * Execute requests in parallel processes each of the results and return a tuple of results
+ * @param requests
+ * @returns
+ */
+function execute_requests(requests) {
+    const batch = local_http.batch();
+    for (const request of requests) {
+        if (request !== undefined) {
+            request.request(batch);
+        }
+    }
+    const now = Date.now();
+    const responses = batch.execute();
+    trace(`made ${responses.length} network request(s) in parallel taking ${Date.now() - now} milliseconds`);
+    switch (requests.length) {
+        case 2: {
+            const response_0 = responses[0];
+            const response_1 = responses[1];
+            if (response_0 === undefined || response_1 === undefined) {
+                throw new ScriptException("unreachable");
+            }
+            return [requests[0].process(response_0), requests[1].process(response_1)];
+        }
+        case 3: {
+            const response_0 = responses[0];
+            const response_1 = responses[1];
+            const response_2 = responses[2];
+            if (response_0 === undefined || response_1 === undefined || response_2 === undefined) {
+                throw new ScriptException("unreachable");
+            }
+            return [requests[0].process(response_0), requests[1].process(response_1), requests[2].process(response_2)];
+        }
+        case 4: {
+            const response_0 = responses[0];
+            const response_1 = responses[1];
+            const response_2 = responses[2];
+            const response_3 = responses[3];
+            if (response_0 === undefined || response_1 === undefined || response_2 === undefined || response_3 === undefined) {
+                throw new ScriptException("unreachable");
+            }
+            return [
+                requests[0].process(response_0),
+                requests[1].process(response_1),
+                requests[2].process(response_2),
+                requests[3].process(response_3)
+            ];
+        }
+        case 5: {
+            let next_response = 0;
+            let result_0;
+            let result_1;
+            let result_2;
+            let result_3;
+            let result_4;
+            if (requests[0] === undefined) {
+                result_0 = undefined;
+            }
+            else {
+                const response = responses[next_response];
+                if (response === undefined) {
+                    throw new ScriptException("unreachable");
+                }
+                result_0 = requests[0].process(response);
+                next_response += 1;
+            }
+            if (requests[1] === undefined) {
+                result_1 = undefined;
+            }
+            else {
+                const response = responses[next_response];
+                if (response === undefined) {
+                    throw new ScriptException("unreachable");
+                }
+                result_1 = requests[1].process(response);
+                next_response += 1;
+            }
+            if (requests[2] === undefined) {
+                result_2 = undefined;
+            }
+            else {
+                const response = responses[next_response];
+                if (response === undefined) {
+                    throw new ScriptException("unreachable");
+                }
+                result_2 = requests[2].process(response);
+                next_response += 1;
+            }
+            if (requests[3] === undefined) {
+                result_3 = undefined;
+            }
+            else {
+                const response = responses[next_response];
+                if (response === undefined) {
+                    throw new ScriptException("unreachable");
+                }
+                result_3 = requests[3].process(response);
+                next_response += 1;
+            }
+            if (requests[4] === undefined) {
+                result_4 = undefined;
+            }
+            else {
+                const response = responses[next_response];
+                if (response === undefined) {
+                    throw new ScriptException("unreachable");
+                }
+                result_4 = requests[4].process(response);
+                next_response += 1;
+            }
+            return [result_0, result_1, result_2, result_3, result_4];
+        }
+        case 6: {
+            const response_0 = responses[0];
+            const response_1 = responses[1];
+            const response_2 = responses[2];
+            const response_3 = responses[3];
+            const response_4 = responses[4];
+            const response_5 = responses[5];
+            if (response_0 === undefined || response_1 === undefined || response_2 === undefined || response_3 === undefined || response_4 === undefined || response_5 === undefined) {
+                throw new ScriptException("unreachable");
+            }
+            return [
+                requests[0].process(response_0),
+                requests[1].process(response_1),
+                requests[2].process(response_2),
+                requests[3].process(response_3),
+                requests[4].process(response_4),
+                requests[5].process(response_5)
+            ];
+        }
+        case 7: {
+            const response_0 = responses[0];
+            const response_1 = responses[1];
+            const response_2 = responses[2];
+            const response_3 = responses[3];
+            const response_4 = responses[4];
+            const response_5 = responses[5];
+            const response_6 = responses[6];
+            if (response_0 === undefined || response_1 === undefined || response_2 === undefined || response_3 === undefined || response_4 === undefined || response_5 === undefined || response_6 === undefined) {
+                throw new ScriptException("unreachable");
+            }
+            return [
+                requests[0].process(response_0),
+                requests[1].process(response_1),
+                requests[2].process(response_2),
+                requests[3].process(response_3),
+                requests[4].process(response_4),
+                requests[5].process(response_5),
+                requests[6].process(response_6)
+            ];
+        }
+        default:
+            throw assert_exhaustive(requests, "unreachable");
+    }
+}
+function parse_content_details_url(url) {
+    const regex_match_result = url.match(CONTENT_DETAIL_URL_REGEX);
+    if (regex_match_result === null) {
+        throw new ScriptException(`malformed content url: ${url}`);
+    }
+    // Check if this is a bilibili.tv URL (group 6 will be populated)
+    if (regex_match_result[6] !== undefined) {
+        return {
+            subdomain: "bilibili.tv",
+            content_type: "video/",
+            content_id: regex_match_result[6]
+        };
+    }
+    const maybe_subdomain = regex_match_result[1];
+    if (maybe_subdomain === undefined) {
+        throw new ScriptException("unreachable regex error");
+    }
+    const subdomain = maybe_subdomain;
+    const maybe_domain = regex_match_result[2];
+    if (maybe_domain === undefined) {
+        throw new ScriptException("unreachable regex error");
+    }
+    const domain = maybe_domain;
+    const maybe_content_type = regex_match_result[3];
+    if (maybe_content_type === undefined) {
+        throw new ScriptException("unreachable regex error");
+    }
+    let content_type = maybe_content_type;
+    const maybe_content_id = regex_match_result[4];
+    if (maybe_content_id === undefined) {
+        throw new ScriptException("unreachable regex error");
+    }
+    const content_id = maybe_content_id;
+    // handle b23.tv short URLs by following the redirect
+    if (domain === "b23.tv") {
+        const response = local_http.GET(url, {}, false);
+        const new_url = response.body.match(/<meta data-vue-meta="true" itemprop="url" content="(.*?)">/)?.[1];
+        if (new_url !== undefined) {
+            return parse_content_details_url(new_url);
+        }
+        // fallback: try to extract from Location header or other meta tags
+        const redirect_url = response.body.match(/<a href="(https:\/\/www\.bilibili\.com\/video\/[^"]+)">/)?.[1];
+        if (redirect_url !== undefined) {
+            return parse_content_details_url(redirect_url);
+        }
+        throw new ScriptException(`failed to resolve b23.tv short URL: ${url}`);
+    }
+    // handle weird url format
+    if (content_type === "video/" && /^av[0-9]{15}$/.test(content_id)) {
+        const new_url = local_http.GET(url, {}, false).body.match(/<meta data-vue-meta="true" itemprop="url" content="(.*?)">/)?.[1];
+        if (new_url === undefined) {
+            throw new ScriptException("unreachable regex error");
+        }
+        return parse_content_details_url(new_url);
+    }
+    return { subdomain, content_type, content_id };
+}
+
+function normalize_settings(settings) {
+    return {
+        verboseNotifications: settings.verboseNotifications === true || settings.verboseNotifications === "true",
+        multipartNextOnlyRecommendations: settings.multipartNextOnlyRecommendations === true || settings.multipartNextOnlyRecommendations === "true"
+    };
+}
 function enable(conf, settings, savedState) {
-    local_settings = settings;
+    set_local_settings(normalize_settings(settings));
     if (IS_TESTING) {
         log("IS_TESTING true");
         log("logging configuration");
@@ -178,11 +567,11 @@ function init_session_info() {
 function init_local_storage(state) {
     // these caches don't work that well because they aren't shared between plugin instances
     // saveState is what we need
-    local_storage_cache = {
+    set_local_storage_cache({
         cid_cache: new Map(),
         space_cache: new Map()
-    };
-    local_state = state === undefined ? init_session_info() : state;
+    });
+    set_local_state(state === undefined ? init_session_info() : state);
 }
 function nav_request(useAuthClient, builder) {
     const url = "https://api.bilibili.com/x/web-interface/nav";
@@ -270,14 +659,13 @@ function getMixinKey(e, encryption_info) {
 function create_b_nut() {
     return Math.floor((new Date).getTime() / 1e3);
 }
-//#endregion
 function disable() {
     trace("disabling");
 }
 function saveState() {
-    return JSON.stringify(local_state);
+    return JSON.stringify(get_local_state());
 }
-//#region home
+
 function getHome() {
     return new HomePager(0, 12);
 }
@@ -320,7 +708,7 @@ function get_home(page, page_size) {
     const url = create_url(home_api_url, params).toString();
     const now = Date.now();
     // use auth client so that logged in users get a personalized home feed
-    const home_json = local_http.GET(url, { Referer: "https://www.bilibili.com", Cookie: `buvid3=${local_state.buvid3}` }, true).body;
+    const home_json = local_http.GET(url, { Referer: "https://www.bilibili.com", Cookie: `buvid3=${get_local_state().buvid3}` }, true).body;
     log_network_call(now);
     const home_response = JSON.parse(home_json);
     return home_response;
@@ -336,8 +724,8 @@ function format_home(home) {
                 return [];
             case "av": {
                 // update cid cache
-                local_storage_cache.cid_cache.set(item.bvid, item.cid);
-                const fan_count = local_storage_cache.space_cache.get(item.owner.mid)?.num_fans;
+                get_local_storage_cache().cid_cache.set(item.bvid, item.cid);
+                const fan_count = get_local_storage_cache().space_cache.get(item.owner.mid)?.num_fans;
                 const video_id = new PlatformID(PLATFORM, item.bvid, plugin.config.id);
                 const author_id = new PlatformID(PLATFORM, item.owner.mid.toString(), plugin.config.id);
                 return [new PlatformVideo({
@@ -354,7 +742,7 @@ function format_home(home) {
                     })];
             }
             case "live": {
-                const fan_count = local_storage_cache.space_cache.get(item.owner.mid)?.num_fans;
+                const fan_count = get_local_storage_cache().space_cache.get(item.owner.mid)?.num_fans;
                 const room_id = new PlatformID(PLATFORM, item.id.toString(), plugin.config.id);
                 const author_id = new PlatformID(PLATFORM, item.owner.mid.toString(), plugin.config.id);
                 return [new PlatformVideo({
@@ -375,1432 +763,7 @@ function format_home(home) {
         }
     });
 }
-//#endregion
-//#region search
-function searchSuggestions(query) {
-    return get_suggestions(query);
-}
-function get_suggestions(query) {
-    const suggestions_url = "https://s.search.bilibili.com/main/suggest";
-    const params = {
-        func: "suggest",
-        suggest_type: "accurate",
-        sub_type: "tag",
-        term: query
-    };
-    const url = create_url(suggestions_url, params).toString();
-    const now = Date.now();
-    const suggestions_json = local_http.GET(url, {}, false).body;
-    log_network_call(now);
-    const suggestions_response = JSON.parse(suggestions_json);
-    return suggestions_response.result.tag.map(function (entry) { return entry.term; });
-}
-function getSearchCapabilities() {
-    return new ResultCapabilities([Type.Feed.Mixed], [Type.Order.Chronological, Type.Order.Views, Type.Order.Favorites], 
-    // TODO implement category filtering
-    [new FilterGroup("期间", // Duration
-        [
-            new FilterCapability("全部时长", "0", "全部时长"), // full duration
-            new FilterCapability("10分钟以下", "1", "10分钟以下"), // Under 10 minutes
-            new FilterCapability("10-30分钟", "2", "10-30分钟"), // 10-30 minutes
-            new FilterCapability("30-60分钟", "3", "30-60分钟"), // 30-60 minutes
-            new FilterCapability("60分钟以上", "4", "60分钟以上"), // More than 60 minutes
-        ], false, "DURATION_FILTER")]);
-}
-function search(query, type, order, filters) {
-    if (type === null) {
-        type = Type.Feed.Mixed;
-    }
-    const query_order = (function (order) {
-        switch (order) {
-            case null:
-                return undefined;
-            case Type.Order.Chronological:
-                return "pubdate";
-            case Type.Order.Views:
-                return "click";
-            case Type.Order.Favorites:
-                return "stow";
-            default:
-                throw new ScriptException(`unhandled feed order ${order}`);
-        }
-    })(order);
-    const duration = (function (filters) {
-        if (filters === null) {
-            return undefined;
-        }
-        const filter = filters["DURATION_FILTER"];
-        if (filter === undefined) {
-            return undefined;
-        }
-        const value = filter[0];
-        if (value === undefined) {
-            return undefined;
-        }
-        switch (value) {
-            case "0":
-                return undefined;
-            case "1":
-                return 1;
-            case "2":
-                return 2;
-            case "3":
-                return 3;
-            case "4":
-                return 4;
-            default:
-                throw new ScriptException(`unhandled feed filter ${filters}`);
-        }
-    })(filters);
-    switch (type) {
-        case Type.Feed.Mixed: {
-            const live_pager = new SearchPager(query, 1, 42, "live", query_order, duration);
-            const video_pager = new SearchPager(query, 1, 42, "video", query_order, duration);
-            const movie_pager = new SearchPager(query, 1, 42, "media_ft", query_order, duration);
-            const show_pager = new SearchPager(query, 1, 42, "media_bangumi", query_order, duration);
-            return new CompositeContentPager([live_pager, video_pager, movie_pager, show_pager]);
-        }
-        default:
-            throw assert_exhaustive(type, "unreachable");
-    }
-}
-class SearchPager extends VideoPager {
-    next_page;
-    page_size;
-    query;
-    type;
-    order;
-    duration;
-    /**
-     * Whole site search pager supporting many different content types
-     * @param query
-     * @param initial_page
-     * @param page_size
-     * @param type
-     * @param order
-     * @param duration
-     */
-    constructor(query, initial_page, page_size, type, order, duration) {
-        const raw_response = search_request(query, initial_page, page_size, type, order, duration);
-        const { search_results, more } = extract_search_results(raw_response, type, initial_page, page_size);
-        if (search_results === null) {
-            super([], false);
-        }
-        else {
-            super(format_search_results(search_results), more);
-        }
-        this.next_page = initial_page + 1;
-        this.page_size = page_size;
-        this.query = query;
-        if (order !== undefined) {
-            this.order = order;
-        }
-        if (duration !== undefined) {
-            this.duration = duration;
-        }
-        this.type = type;
-    }
-    nextPage() {
-        const raw_response = search_request(this.query, this.next_page, this.page_size, this.type, this.order, this.duration);
-        const { search_results, more } = extract_search_results(raw_response, this.type, this.next_page, this.page_size);
-        if (search_results === null) {
-            this.results = [];
-            this.hasMore = false;
-        }
-        else {
-            this.results = format_search_results(search_results);
-            this.hasMore = more;
-        }
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function search_request(query, page, page_size, type, order, duration, builder) {
-    const search_prefix = "https://api.bilibili.com/x/web-interface/wbi/search/type";
-    let params = {
-        search_type: type,
-        page: page.toString(),
-        page_size: page_size.toString(),
-        keyword: query,
-    };
-    if (order !== undefined) {
-        params = { ...params, order };
-    }
-    if (duration !== undefined) {
-        params = { ...params, duration: duration.toString() };
-    }
-    const search_url = create_signed_url(search_prefix, params).toString();
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    const result = runner.GET(search_url, { "User-Agent": USER_AGENT, Cookie: session_cookie() }, false);
-    if (builder === undefined) {
-        log_network_call(now);
-    }
-    return result;
-}
-/**
- *
- * @param raw_response
- * @param type
- * @param page
- * @param page_size
- * @returns SearchResultItems and whether there are more results
- */
-function extract_search_results(raw_response, type, page, page_size) {
-    if (type === "live") {
-        const results = JSON.parse(raw_response.body);
-        if ("v_voucher" in results.data) {
-            throw new ScriptException("unable to load live video search results");
-        }
-        return {
-            search_results: results.data.result === undefined ? null : results.data.result.live_room,
-            more: results.data.pageinfo.live_room.total > page * page_size
-        };
-    }
-    const results = JSON.parse(raw_response.body);
-    return {
-        search_results: results.data.result === undefined ? null : results.data.result,
-        more: results.data.numResults > page * page_size
-    };
-}
-function format_search_results(results) {
-    return results.map(function (item) {
-        switch (item.type) {
-            case "video": {
-                const url = `${VIDEO_URL_PREFIX}${item.bvid}`;
-                const video_id = new PlatformID(PLATFORM, item.bvid, plugin.config.id);
-                const author_id = new PlatformID(PLATFORM, item.mid.toString(), plugin.config.id);
-                const duration = parse_minutes_seconds(item.duration);
-                return new PlatformVideo({
-                    id: video_id,
-                    name: item.title,
-                    url: url,
-                    thumbnails: new Thumbnails([new Thumbnail(`https:${item.pic}`, HARDCODED_THUMBNAIL_QUALITY)]),
-                    author: new PlatformAuthorLink(author_id, item.author, `${SPACE_URL_PREFIX}${item.mid}`, item.upic, local_storage_cache.space_cache.get(item.mid)?.num_fans),
-                    duration,
-                    viewCount: item.play,
-                    isLive: false,
-                    shareUrl: url,
-                    datetime: Number(item.pubdate)
-                });
-            }
-            case "live_room": {
-                const url = `${LIVE_ROOM_URL_PREFIX}${item.roomid}`;
-                const video_id = new PlatformID(PLATFORM, item.roomid.toString(), plugin.config.id);
-                const author_id = new PlatformID(PLATFORM, item.uid.toString(), plugin.config.id);
-                return new PlatformVideo({
-                    id: video_id,
-                    name: item.title,
-                    url: url,
-                    thumbnails: new Thumbnails([new Thumbnail(`https:${item.user_cover}`, HARDCODED_THUMBNAIL_QUALITY)]),
-                    author: new PlatformAuthorLink(author_id, item.uname, `${SPACE_URL_PREFIX}${item.uid}`, `https:${item.uface}`, local_storage_cache.space_cache.get(item.uid)?.num_fans),
-                    viewCount: item.watched_show.num,
-                    isLive: true,
-                    shareUrl: url,
-                    // TODO assumes China timezone
-                    datetime: (() => {
-                        const liveTime = new Date(`${item.live_time} UTC+8`).getTime();
-                        return isNaN(liveTime) ? HARDCODED_ZERO : Math.floor(liveTime / 1000);
-                    })()
-                });
-            }
-            // TODO once the main search results support playlists courses and shows should return playlists
-            case "ketang": {
-                const season_id = item.id;
-                const course_response = JSON.parse(course_request({ type: "season", id: season_id }).body);
-                const season = format_course(season_id, course_response);
-                const episode = season.contents.results[0];
-                if (episode === undefined) {
-                    throw new ScriptException("missing episodes");
-                }
-                return episode;
-            }
-            case "media_bangumi": {
-                const first_episode = item.eps[0];
-                if (first_episode === undefined) {
-                    throw new ScriptException("unreachable");
-                }
-                const url = `${EPISODE_URL_PREFIX}${first_episode.id}`;
-                const video_id = new PlatformID(PLATFORM, first_episode.id.toString(), plugin.config.id);
-                return new PlatformVideo({
-                    id: video_id,
-                    name: item.title,
-                    url: url,
-                    // TODO figure out if we should include both thumbnails
-                    thumbnails: new Thumbnails([
-                        new Thumbnail(first_episode.cover, HARDCODED_THUMBNAIL_QUALITY),
-                        new Thumbnail(item.cover, HARDCODED_THUMBNAIL_QUALITY)
-                    ]),
-                    author: EMPTY_AUTHOR,
-                    viewCount: HARDCODED_ZERO,
-                    isLive: false,
-                    shareUrl: url,
-                    // TODO assumes China timezone
-                    datetime: Number(item.pubtime)
-                });
-            }
-            case "media_ft": {
-                let first_episode;
-                if (item.eps === null) {
-                    if (item.ep_size !== 0) {
-                        throw new ScriptException("unreachable");
-                    }
-                    const url = item.url;
-                    const { content_id } = parse_content_details_url(url);
-                    first_episode = {
-                        cover: undefined,
-                        id: parseInt(content_id)
-                    };
-                }
-                else {
-                    first_episode = item.eps[0];
-                }
-                if (first_episode === undefined) {
-                    throw new ScriptException("unreachable");
-                }
-                const url = `${EPISODE_URL_PREFIX}${first_episode.id}`;
-                const video_id = new PlatformID(PLATFORM, first_episode.id.toString(), plugin.config.id);
-                const thumbnails = [new Thumbnail(item.cover, HARDCODED_THUMBNAIL_QUALITY)];
-                if (first_episode.cover !== undefined) {
-                    thumbnails.push(new Thumbnail(first_episode.cover, HARDCODED_THUMBNAIL_QUALITY));
-                }
-                return new PlatformVideo({
-                    id: video_id,
-                    name: item.title,
-                    url: url,
-                    // TODO figure out if we should include both thumbnails
-                    thumbnails: new Thumbnails(thumbnails),
-                    author: EMPTY_AUTHOR,
-                    viewCount: HARDCODED_ZERO,
-                    isLive: false,
-                    shareUrl: url,
-                    // TODO assumes China timezone
-                    datetime: Number(item.pubtime)
-                });
-            }
-            case "bili_user":
-                throw new ScriptException("unreachable");
-            default:
-                throw assert_exhaustive(item, "unreachable");
-        }
-    });
-}
-//#endregion
-//#region channel
-function searchChannels(query) {
-    return new SpacePager(query, 1, 36);
-}
-class SpacePager extends ChannelPager {
-    query;
-    next_page;
-    page_size;
-    constructor(query, initial_page, page_size) {
-        const raw_response = search_request(query, initial_page, page_size, "bili_user", undefined, undefined);
-        const { search_results, more } = extract_search_results(raw_response, "bili_user", initial_page, page_size);
-        if (search_results === null) {
-            super([], false);
-        }
-        else {
-            super(format_space_results(search_results), more);
-        }
-        this.next_page = initial_page + 1;
-        this.page_size = page_size;
-        this.query = query;
-    }
-    nextPage() {
-        const raw_response = search_request(this.query, this.next_page, this.page_size, "bili_user", undefined, undefined);
-        const { search_results, more } = extract_search_results(raw_response, "bili_user", this.next_page, this.page_size);
-        if (search_results === null) {
-            throw new ScriptException("unreachable");
-        }
-        this.hasMore = more;
-        this.results = format_space_results(search_results);
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function format_space_results(space_search_results) {
-    return space_search_results.map(function (result) {
-        if (result.type !== "bili_user") {
-            throw new ScriptException("unreachable");
-        }
-        return new PlatformChannel({
-            id: new PlatformID(PLATFORM, result.mid.toString(), plugin.config.id),
-            name: result.uname,
-            thumbnail: `https:${result.upic}`,
-            subscribers: result.fans,
-            description: result.usign,
-            url: `${SPACE_URL_PREFIX}${result.mid}`,
-            links: {
-                'BiliBili': `${SPACE_URL_PREFIX}${result.mid}`
-            }
-        });
-    });
-}
-// example of handled urls
-// https://space.bilibili.com/491461718
-function isChannelUrl(url) {
-    // Some playlist urls are also Space urls
-    // for example
-    // https://space.bilibili.com/491461718/favlist?fid=3153093518
-    if (PLAYLIST_URL_REGEX.test(url)) {
-        return false;
-    }
-    return SPACE_URL_REGEX.test(url);
-}
-function getChannel(url) {
-    const space_id = parse_space_url(url);
-    const requests = [{
-            request(builder) { return space_request(space_id, builder); },
-            process(response) { return JSON.parse(response.body); }
-        }, {
-            request(builder) { return fan_count_request(space_id, builder); },
-            process(response) { return JSON.parse(response.body); }
-        }];
-    const [space, fan_count_response] = execute_requests(requests);
-    if (space.code !== 0) {
-        trace("Failed loading space info");
-        return new PlatformChannel({
-            id: new PlatformID(PLATFORM, space_id.toString(), plugin.config.id),
-            name: NAME_LOAD_FAILED,
-            thumbnail: "",
-            url: `${SPACE_URL_PREFIX}${space_id}`,
-            links: {
-                'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
-            }
-        });
-    }
-    // cache results
-    local_storage_cache.space_cache.set(space_id, {
-        num_fans: fan_count_response.data.follower,
-        name: space.data.name,
-        face: space.data.face,
-        live_room: space.data.live_room === null ? null : {
-            title: space.data.live_room.title,
-            roomid: space.data.live_room.roomid,
-            live_status: space.data.live_room.liveStatus === 1,
-            cover: space.data.live_room.cover, watched_show: {
-                num: space.data.live_room.watched_show.num
-            }
-        }
-    });
-    const is_default_banner = new RegExp(/cb1c3ef50e22b6096fde67febe863494caefebad/).test(space.data.top_photo);
-    const channel = new PlatformChannel({
-        id: new PlatformID(PLATFORM, space_id.toString(), plugin.config.id),
-        name: space.data.name,
-        thumbnail: space.data.face,
-        subscribers: fan_count_response.data.follower,
-        description: space.data.sign,
-        url: `${SPACE_URL_PREFIX}${space_id}`,
-        links: {
-            'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
-        }
-    });
-    return is_default_banner ? channel : {
-        ...channel, banner: space.data.top_photo
-    };
-}
-function parse_space_url(url) {
-    const match_results = url.match(SPACE_URL_REGEX);
-    if (match_results === null) {
-        throw new ScriptException(`malformed space url: ${url}`);
-    }
-    // Group 1: space.bilibili.com/ID, Group 3: www.bilibili.com/space/ID, Group 5: m.bilibili.com/space/ID, Group 7: bilibili.tv/lang/space/ID
-    const maybe_space_id = match_results[1] !== undefined ? match_results[1] : (match_results[3] !== undefined ? match_results[3] : (match_results[5] !== undefined ? match_results[5] : match_results[7]));
-    if (maybe_space_id === undefined) {
-        throw new ScriptException("unreachable regex error");
-    }
-    const space_id = parseInt(maybe_space_id);
-    return space_id;
-}
-function fan_count_request(space_id, builder) {
-    const space_stat_url_prefix = "https://api.bilibili.com/x/relation/stat";
-    const url = create_url(space_stat_url_prefix, {
-        vmid: space_id.toString()
-    }).toString();
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    const result = runner.GET(url, {}, false);
-    if (builder === undefined) {
-        log_network_call(now);
-    }
-    return result;
-}
-function space_request(space_id, builder) {
-    const space_stat_url_prefix = "https://api.bilibili.com/x/space/wbi/acc/info";
-    const params = {
-        mid: space_id.toString(),
-    };
-    const url = create_signed_url(space_stat_url_prefix, params).toString();
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    const result = runner.GET(url, {
-        Referer: "https://space.bilibili.com",
-        Host: "api.bilibili.com",
-        "User-Agent": USER_AGENT,
-        Cookie: session_cookie()
-    }, true);
-    if (builder === undefined) {
-        log_network_call(now);
-    }
-    return result;
-}
-//#endregion
-//#region channel contents
-function getChannelCapabilities() {
-    return new ResultCapabilities([
-        Type.Feed.Mixed,
-        Type.Feed.Live,
-        Type.Feed.Videos,
-    ], [
-        Type.Order.Chronological,
-        Type.Order.Favorites,
-        Type.Order.Views
-    ], []);
-}
-function getChannelContents(url, type, order, filters) {
-    if (type === null) {
-        type = Type.Feed.Mixed;
-    }
-    if (filters !== null) {
-        throw new ScriptException("unreachable");
-    }
-    if (order !== null && type !== Type.Feed.Videos) {
-        trace("order only applies to videos");
-    }
-    const space_id = parse_space_url(url);
-    switch (type) {
-        case Type.Feed.Videos:
-            return new SpaceVideosContentPager(space_id, 1, 25, order === null ? Type.Order.Chronological : order);
-        case Type.Feed.Mixed: {
-            const posts_pager = new SpacePostsContentPager(space_id);
-            const videos_pager = new SpaceVideosContentPager(space_id, 1, 25, order === null ? Type.Order.Chronological : order);
-            const live_pager = get_space_live_pager(space_id);
-            return new CompositeContentPager([live_pager, videos_pager, posts_pager]);
-        }
-        case Type.Feed.Live: {
-            return get_space_live_pager(space_id);
-        }
-        default:
-            throw assert_exhaustive(type, "unreachable");
-    }
-}
-function get_space_live_pager(space_id) {
-    let space_info = local_storage_cache.space_cache.get(space_id);
-    if (space_info === undefined) {
-        const requests = [{
-                request(builder) { return space_request(space_id, builder); },
-                process(response) { return JSON.parse(response.body); }
-            }, {
-                request(builder) { return fan_count_request(space_id, builder); },
-                process(response) { return JSON.parse(response.body); }
-            }];
-        const [space, fan_count_response] = execute_requests(requests);
-        if (space.code !== 0) {
-            trace("Failed loading space info");
-            return new VideoPager([], false);
-        }
-        space_info = {
-            num_fans: fan_count_response.data.follower,
-            name: space.data.name,
-            face: space.data.face,
-            live_room: space.data.live_room === null ? null : {
-                title: space.data.live_room.title,
-                roomid: space.data.live_room.roomid,
-                live_status: space.data.live_room.liveStatus === 1,
-                cover: space.data.live_room.cover, watched_show: {
-                    num: space.data.live_room.watched_show.num
-                }
-            }
-        };
-        // cache results
-        local_storage_cache.space_cache.set(space_id, space_info);
-    }
-    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
-    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
-    const live_room = space_info.live_room !== null
-        && space_info.live_room.live_status === true
-        ? [new PlatformVideo({
-                id: new PlatformID(PLATFORM, space_info.live_room.roomid.toString(), plugin.config.id),
-                name: space_info.live_room.title,
-                url: `${LIVE_ROOM_URL_PREFIX}${space_info.live_room.roomid}`,
-                thumbnails: new Thumbnails([new Thumbnail(space_info.live_room.cover, HARDCODED_THUMBNAIL_QUALITY)]),
-                author,
-                viewCount: space_info.live_room.watched_show.num,
-                isLive: true,
-                shareUrl: `${LIVE_ROOM_URL_PREFIX}${space_info.live_room.roomid}`,
-                // TODO load from cache. "now" is incorrect but it does result in sorting to the top
-                // It would be better however to load the actual stream start time
-                datetime: Date.now() / 1000
-            })]
-        : [];
-    return new VideoPager(live_room, false);
-}
-class SpaceCollectionsContentPager extends PlaylistPager {
-    next_page;
-    page_size;
-    space_info;
-    space_id;
-    constructor(space_id, initial_page, page_size) {
-        let space_info = local_storage_cache.space_cache.get(space_id);
-        let space_collections_response;
-        if (space_info === undefined) {
-            const requests = [
-                {
-                    request(builder) {
-                        return space_collections_request(space_id, initial_page, page_size, builder);
-                    },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return space_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return fan_count_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }
-            ];
-            const results = execute_requests(requests);
-            const space = results[1];
-            if (space.code !== 0) {
-                throw new ScriptException("Failed to load space info");
-            }
-            space_info = {
-                num_fans: results[2].data.follower,
-                name: space.data.name,
-                face: space.data.face,
-                live_room: space.data.live_room === null ? null : {
-                    title: space.data.live_room.title,
-                    roomid: space.data.live_room.roomid,
-                    live_status: space.data.live_room.liveStatus === 1,
-                    cover: space.data.live_room.cover, watched_show: {
-                        num: space.data.live_room.watched_show.num
-                    }
-                }
-            };
-            local_storage_cache.space_cache.set(space_id, space_info);
-            space_collections_response = results[0];
-        }
-        else {
-            space_collections_response = JSON.parse(space_collections_request(space_id, initial_page, page_size).body);
-        }
-        const has_more = space_collections_response.data.items_lists.page.total > initial_page * page_size;
-        super(format_space_collections(space_collections_response, space_id, space_info), has_more);
-        this.next_page = initial_page + 1;
-        this.page_size = page_size;
-        this.space_id = space_id;
-        this.space_info = space_info;
-    }
-    nextPage() {
-        const space_collections_response = JSON.parse(space_collections_request(this.space_id, this.next_page, this.page_size).body);
-        this.results = format_space_collections(space_collections_response, this.space_id, this.space_info);
-        this.hasMore = space_collections_response.data.items_lists.page.total > this.next_page * this.page_size;
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function space_collections_request(space_id, page, page_size, builder) {
-    const collection_prefix = "https://api.bilibili.com/x/polymer/web-space/seasons_series_list";
-    const params = {
-        mid: space_id.toString(),
-        page_num: page.toString(),
-        page_size: page_size.toString()
-    };
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    const result = runner.GET(create_signed_url(collection_prefix, params).toString(), { Cookie: `buvid3=${local_state.buvid3}` }, false);
-    if (builder === undefined) {
-        log_network_call(now);
-    }
-    return result;
-}
-function format_space_collections(space_collections_response, space_id, space_info) {
-    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
-    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
-    return space_collections_response.data.items_lists.seasons_list.map(function (season) {
-        return new PlatformPlaylist({
-            id: new PlatformID(PLATFORM, season.meta.season_id.toString(), plugin.config.id),
-            name: season.meta.name,
-            author,
-            url: `${SPACE_URL_PREFIX}${space_id}${COLLECTION_URL_PREFIX}${season.meta.season_id}`,
-            videoCount: season.meta.total,
-            thumbnail: season.meta.cover
-        });
-    }).concat(space_collections_response.data.items_lists.series_list.map(function (series) {
-        return new PlatformPlaylist({
-            id: new PlatformID(PLATFORM, series.meta.series_id.toString(), plugin.config.id),
-            name: series.meta.name,
-            author,
-            url: `${SPACE_URL_PREFIX}${space_id}${SERIES_URL_PREFIX}${series.meta.series_id}`,
-            videoCount: series.meta.total,
-            thumbnail: series.meta.cover
-        });
-    }));
-}
-// @ts-expect-error unclear if bilibili has removed this functionality
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-class SpaceBangumiContentPager extends PlaylistPager {
-    type;
-    next_page;
-    page_size;
-    space_info;
-    space_id;
-    /**
-     *
-     * @param space_id
-     * @param initial_page
-     * @param page_size
-     * @param type i'm not entirely sure what this does i think it's a different type of bangumi
-     */
-    constructor(space_id, initial_page, page_size, type) {
-        let space_info = local_storage_cache.space_cache.get(space_id);
-        let space_bangumi_response;
-        if (space_info === undefined) {
-            const requests = [
-                {
-                    request(builder) { return space_bangumi_request(space_id, initial_page, page_size, type, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return space_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return fan_count_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }
-            ];
-            const results = execute_requests(requests);
-            const space = results[1];
-            if (space.code !== 0) {
-                throw new ScriptException("Failed to load space info");
-            }
-            space_info = {
-                num_fans: results[2].data.follower,
-                name: space.data.name,
-                face: space.data.face,
-                live_room: space.data.live_room === null ? null : {
-                    title: space.data.live_room.title,
-                    roomid: space.data.live_room.roomid,
-                    live_status: space.data.live_room.liveStatus === 1,
-                    cover: space.data.live_room.cover, watched_show: {
-                        num: space.data.live_room.watched_show.num
-                    }
-                }
-            };
-            local_storage_cache.space_cache.set(space_id, space_info);
-            space_bangumi_response = results[0];
-        }
-        else {
-            space_bangumi_response = JSON.parse(space_bangumi_request(space_id, initial_page, page_size, type).body);
-        }
-        log(space_bangumi_response);
-        const has_more = space_bangumi_response.data.total > space_bangumi_response.data.ps * space_bangumi_response.data.pn;
-        super(format_space_bangumi(space_bangumi_response, space_id, space_info), has_more);
-        this.type = type;
-        this.next_page = initial_page + 1;
-        this.page_size = page_size;
-        this.space_id = space_id;
-        this.space_info = space_info;
-    }
-    nextPage() {
-        const space_bangumi_response = JSON.parse(space_bangumi_request(this.space_id, this.next_page, this.page_size, this.type).body);
-        log(space_bangumi_response);
-        this.results = format_space_bangumi(space_bangumi_response, this.space_id, this.space_info);
-        this.hasMore = space_bangumi_response.data.total > space_bangumi_response.data.ps * space_bangumi_response.data.pn;
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function space_bangumi_request(space_id, page, page_size, type, builder) {
-    const course_prefix = "https://api.bilibili.com/x/space/bangumi/follow/list";
-    const params = {
-        vmid: space_id.toString(),
-        pn: page.toString(),
-        ps: page_size.toString(),
-        type: type.toString()
-    };
-    const url = create_url(course_prefix, params).toString();
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    const result = runner.GET(url, {}, false);
-    if (builder === undefined) {
-        log_network_call(now);
-    }
-    return result;
-}
-function format_space_bangumi(space_courses_response, space_id, space_info) {
-    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
-    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
-    return space_courses_response.data.list.map(function (season) {
-        const releaseTime = new Date(season.publish.release_date).getTime();
-        return new PlatformPlaylist({
-            id: new PlatformID(PLATFORM, season.season_id.toString(), plugin.config.id),
-            name: season.title,
-            author,
-            url: `${SEASON_URL_PREFIX}${season.season_id}`,
-            videoCount: season.formal_ep_count,
-            thumbnail: season.cover,
-            thumbnails: new Thumbnails([new Thumbnail(season.cover, HARDCODED_THUMBNAIL_QUALITY)]),
-            datetime: isNaN(releaseTime) ? HARDCODED_ZERO : Math.floor(releaseTime / 1000)
-        });
-    });
-}
-class SpaceCoursesContentPager extends PlaylistPager {
-    next_page;
-    page_size;
-    space_info;
-    space_id;
-    constructor(space_id, initial_page, page_size) {
-        let space_info = local_storage_cache.space_cache.get(space_id);
-        let space_courses_response;
-        if (space_info === undefined) {
-            const requests = [
-                {
-                    request(builder) { return space_courses_request(space_id, initial_page, page_size, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return space_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return fan_count_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }
-            ];
-            const results = execute_requests(requests);
-            const space = results[1];
-            if (space.code !== 0) {
-                throw new ScriptException("Failed to load space info");
-            }
-            space_info = {
-                num_fans: results[2].data.follower,
-                name: space.data.name,
-                face: space.data.face,
-                live_room: space.data.live_room === null ? null : {
-                    title: space.data.live_room.title,
-                    roomid: space.data.live_room.roomid,
-                    live_status: space.data.live_room.liveStatus === 1,
-                    cover: space.data.live_room.cover, watched_show: {
-                        num: space.data.live_room.watched_show.num
-                    }
-                }
-            };
-            local_storage_cache.space_cache.set(space_id, space_info);
-            space_courses_response = results[0];
-        }
-        else {
-            space_courses_response = JSON.parse(space_courses_request(space_id, initial_page, page_size).body);
-        }
-        const has_more = space_courses_response.data.page.next;
-        super(format_space_courses(space_courses_response, space_id, space_info), has_more);
-        this.next_page = initial_page + 1;
-        this.page_size = page_size;
-        this.space_id = space_id;
-        this.space_info = space_info;
-    }
-    nextPage() {
-        const space_courses_response = JSON.parse(space_courses_request(this.space_id, this.next_page, this.page_size).body);
-        this.results = format_space_courses(space_courses_response, this.space_id, this.space_info);
-        this.hasMore = space_courses_response.data.page.next;
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function space_courses_request(space_id, page, page_size, builder) {
-    const course_prefix = "https://api.bilibili.com/pugv/app/web/season/page";
-    const params = {
-        mid: space_id.toString(),
-        pn: page.toString(),
-        ps: page_size.toString()
-    };
-    const url = create_url(course_prefix, params).toString();
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    const result = runner.GET(url, {}, false);
-    if (builder === undefined) {
-        log_network_call(now);
-    }
-    return result;
-}
-function format_space_courses(space_courses_response, space_id, space_info) {
-    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
-    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
-    return space_courses_response.data.items.map(function (course) {
-        return new PlatformPlaylist({
-            id: new PlatformID(PLATFORM, course.season_id.toString(), plugin.config.id),
-            name: course.title,
-            author,
-            url: `${COURSE_URL_PREFIX}${course.season_id}`,
-            videoCount: course.ep_count,
-            thumbnail: course.cover
-        });
-    });
-}
-class SpaceVideosContentPager extends VideoPager {
-    page_size;
-    next_page;
-    space_info;
-    space_id;
-    constructor(space_id, initial_page, page_size, order) {
-        let space_info = local_storage_cache.space_cache.get(space_id);
-        let space_videos_response;
-        if (space_info === undefined) {
-            const requests = [{
-                    request(builder) {
-                        return space_videos_request(space_id, initial_page, page_size, undefined, order, builder);
-                    },
-                    process(response) {
-                        if (!response.isOk) {
-                            return { code: -352 };
-                        }
-                        return JSON.parse(response.body);
-                    }
-                }, {
-                    request(builder) { return space_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return fan_count_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }];
-            const results = execute_requests(requests);
-            const space = results[1];
-            if (space.code !== 0) {
-                throw new ScriptException("Failed to load space info");
-            }
-            space_info = {
-                num_fans: results[2].data.follower,
-                name: space.data.name,
-                face: space.data.face,
-                live_room: space.data.live_room === null ? null : {
-                    title: space.data.live_room.title,
-                    roomid: space.data.live_room.roomid,
-                    live_status: space.data.live_room.liveStatus === 1,
-                    cover: space.data.live_room.cover, watched_show: {
-                        num: space.data.live_room.watched_show.num
-                    }
-                }
-            };
-            local_storage_cache.space_cache.set(space_id, space_info);
-            if (results[0].code === -352) {
-                throw new ScriptException("rate limited");
-            }
-            space_videos_response = results[0];
-        }
-        else {
-            const maybe_space_videos_response = JSON.parse(space_videos_request(space_id, initial_page, page_size, undefined, undefined).body);
-            if (maybe_space_videos_response.code === -352) {
-                throw new ScriptException("rate limited");
-            }
-            space_videos_response = maybe_space_videos_response;
-        }
-        const has_more = space_videos_response.data.page.count > initial_page * page_size;
-        super(format_space_videos(space_videos_response, space_id, space_info), has_more);
-        this.next_page = 2;
-        this.space_id = space_id;
-        this.page_size = page_size;
-        this.space_info = space_info;
-    }
-    nextPage() {
-        const maybe_space_videos_response = JSON.parse(space_videos_request(this.space_id, this.next_page, this.page_size, undefined, undefined).body);
-        if (maybe_space_videos_response.code === -352) {
-            throw new ScriptException("rate limited");
-        }
-        const space_search_response = maybe_space_videos_response;
-        this.results = format_space_videos(space_search_response, this.space_id, this.space_info);
-        this.hasMore = space_search_response.data.page.count > this.next_page * this.page_size;
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function space_videos_request(space_id, page, page_size, keyword, order, builder) {
-    const space_contents_search_prefix = "https://api.bilibili.com/x/space/wbi/arc/search";
-    let params = {
-        mid: space_id.toString(),
-        pn: page.toString(),
-        ps: page_size.toString(),
-        platform: "web",
-        web_location: "333.1387"
-    };
-    if (order !== undefined) {
-        params = {
-            ...params,
-            order: (function (order) {
-                switch (order) {
-                    case Type.Order.Chronological:
-                        return "pubdate";
-                    case Type.Order.Favorites:
-                        return "stow";
-                    case Type.Order.Views:
-                        return "click";
-                    case "CHRONOLOGICAL":
-                        return "pubdate";
-                    default:
-                        throw new ScriptException(`unhandled ordering ${order}`);
-                }
-            })(order)
-        };
-    }
-    if (keyword !== undefined) {
-        params = { ...params, keyword };
-    }
-    const baseHeaders = {
-        Cookie: session_cookie(),
-        Host: "api.bilibili.com",
-        Referer: "https://space.bilibili.com"
-    };
-    if (builder !== undefined) {
-        const url = create_signed_url(space_contents_search_prefix, params).toString();
-        return builder.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true);
-    }
-    const MAX_ATTEMPTS = 3;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-        const url = create_signed_url(space_contents_search_prefix, params).toString();
-        const now = Date.now();
-        const result = local_http.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true);
-        log_network_call(now);
-        if (result.isOk) {
-            return result;
-        }
-        const status = result.code;
-        if ((status === 412 || status === 429 || status >= 500) && attempt < MAX_ATTEMPTS) {
-            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying`);
-            continue;
-        }
-        if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
-            trace(`space_videos_request falling back to httpimp after HTTP ${status}`);
-            const impUrl = create_signed_url(space_contents_search_prefix, params).toString();
-            const impNow = Date.now();
-            const impResult = httpimp.GET(impUrl, baseHeaders, true);
-            log_network_call(impNow);
-            if (impResult.isOk) {
-                return impResult;
-            }
-        }
-        throw new ScriptException(`Failed to load channel videos (HTTP ${status})`);
-    }
-    throw new ScriptException("unreachable");
-}
-function format_space_videos(space_videos_response, space_id, space_info) {
-    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
-    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
-    return space_videos_response.data.list.vlist.map(function (space_video) {
-        const url = `${VIDEO_URL_PREFIX}${space_video.bvid}`;
-        const video_id = new PlatformID(PLATFORM, space_video.bvid, plugin.config.id);
-        const duration = parse_minutes_seconds(space_video.length);
-        return new PlatformVideo({
-            id: video_id,
-            name: space_video.title,
-            url: url,
-            thumbnails: new Thumbnails([new Thumbnail(space_video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
-            author,
-            duration,
-            viewCount: space_video.play === "--" ? 0 : space_video.play,
-            isLive: false,
-            shareUrl: url,
-            datetime: Number(space_video.created)
-        });
-    });
-}
-class SpacePostsContentPager extends ContentPager {
-    posts_offset;
-    space_info;
-    space_id;
-    constructor(space_id) {
-        let space_info = local_storage_cache.space_cache.get(space_id);
-        let space_posts_response;
-        if (space_info === undefined) {
-            const requests = [
-                {
-                    request(builder) { return space_posts_request(space_id, undefined, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return space_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return fan_count_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }
-            ];
-            const results = execute_requests(requests);
-            const space = results[1];
-            if (space.code !== 0) {
-                throw new ScriptException("Failed to load space info");
-            }
-            space_info = {
-                num_fans: results[2].data.follower,
-                name: space.data.name,
-                face: space.data.face,
-                live_room: space.data.live_room === null ? null : {
-                    title: space.data.live_room.title,
-                    roomid: space.data.live_room.roomid,
-                    live_status: space.data.live_room.liveStatus === 1,
-                    cover: space.data.live_room.cover, watched_show: {
-                        num: space.data.live_room.watched_show.num
-                    }
-                }
-            };
-            local_storage_cache.space_cache.set(space_id, space_info);
-            space_posts_response = results[0];
-        }
-        else {
-            space_posts_response = JSON.parse(space_posts_request(space_id, undefined).body);
-        }
-        if (space_posts_response.code === -352) {
-            throw new LoginRequiredException("rate limited: login or wait to view more posts");
-        }
-        const has_more = space_posts_response.data.has_more;
-        super(format_space_posts(space_posts_response, space_id, space_info), has_more);
-        this.posts_offset = space_posts_response.data.offset;
-        this.space_id = space_id;
-        this.space_info = space_info;
-    }
-    nextPage() {
-        const space_posts_response = JSON.parse(space_posts_request(this.space_id, this.posts_offset).body);
-        if (space_posts_response.code === -352) {
-            throw new LoginRequiredException("rate limited: login or wait to view more posts");
-        }
-        this.results = format_space_posts(space_posts_response, this.space_id, this.space_info);
-        this.hasMore = space_posts_response.data.has_more;
-        this.posts_offset = space_posts_response.data.offset;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function space_posts_request(space_id, offset, builder) {
-    const space_post_feed_prefix = "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space";
-    const params = offset ? {
-        host_mid: space_id.toString(),
-        offset: offset.toString()
-    } : {
-        host_mid: space_id.toString()
-    };
-    const url = create_signed_url(space_post_feed_prefix, params).toString();
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    const result = runner.GET(url, {
-        Host: "api.bilibili.com",
-        Cookie: session_cookie(),
-        Referer: "https://space.bilibili.com",
-        "User-Agent": USER_AGENT
-    }, true);
-    if (builder === undefined) {
-        log_network_call(now);
-    }
-    return result;
-}
-function format_space_posts(space_posts_response, space_id, space_info) {
-    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
-    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
-    return space_posts_response.data.items.flatMap(function (space_post) {
-        // ignore video posts (because it creates duplicate items in the combined feed)
-        if (space_post.type === "DYNAMIC_TYPE_AV") {
-            return [];
-        }
-        const desc = space_post.modules.module_dynamic.desc;
-        const images = [];
-        const thumbnails = [];
-        const primary_content = desc?.rich_text_nodes.map(function (node) { return format_text_node(node, images, thumbnails); }).join("");
-        const major = space_post.modules.module_dynamic.major;
-        const major_links = major !== null ? format_major(major, thumbnails, images) : undefined;
-        const topic = space_post.modules.module_dynamic.topic;
-        const topic_string = topic ? `<a href="${topic?.jump_url}">${topic.name}</a>\n` : undefined;
-        const reference = space_post.orig;
-        const reference_string = reference ? `<a href="${`${POST_URL_PREFIX}${reference.id_str}`}">${POST_URL_PREFIX}${reference.id_str}</a>` : undefined;
-        const content = (primary_content ? primary_content + "\n" : "") + (topic_string ?? "") + (major_links ?? "") + (reference_string ?? "");
-        return [new PlatformPostDetails({
-                thumbnails,
-                images,
-                description: content,
-                // as far as i can tell posts don't have names
-                name: MISSING_NAME,
-                url: `${POST_URL_PREFIX}${space_post.id_str}`,
-                id: new PlatformID(PLATFORM, space_post.id_str, plugin.config.id),
-                rating: new RatingLikes(space_post.modules.module_stat.like.count),
-                textType: Type.Text.HTML,
-                author,
-                content,
-                datetime: Number(space_post.modules.module_author.pub_ts)
-            })];
-    });
-}
-function space_favorites_request(space_id, builder) {
-    const favorites_prefix = "https://api.bilibili.com/x/v3/fav/folder/created/list-all";
-    const params = {
-        up_mid: space_id.toString()
-    };
-    const runner = builder === undefined ? local_http : builder;
-    const now = Date.now();
-    // use the authenticated client so logged in users can view their private favorites lists
-    const result = runner.GET(create_url(favorites_prefix, params).toString(), { "User-Agent": USER_AGENT }, true);
-    if (builder === undefined) {
-        log_network_call(now);
-    }
-    return result;
-}
-function format_space_favorites(space_favorites_response, space_id, space_info) {
-    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
-    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
-    if (space_favorites_response.data !== null && space_favorites_response.data.list !== null) {
-        return space_favorites_response.data.list.map(function (favorite_list) {
-            return new PlatformPlaylist({
-                id: new PlatformID(PLATFORM, favorite_list.id.toString(), plugin.config.id),
-                name: favorite_list.title,
-                author,
-                url: `${FAVORITES_URL_PREFIX}${favorite_list.id}`,
-                videoCount: favorite_list.media_count,
-                // thumbnail: TODO MISSING_THUMBNAIL
-            });
-        });
-    }
-    return [];
-}
-// TODO the order and filtering only applies to videos not posts but there is not a way of specifying that
-function getSearchChannelContentsCapabilities() {
-    // TODO there are filter options but they only show up after a search has been returned
-    return new ResultCapabilities([Type.Feed.Mixed], [Type.Order.Chronological, Type.Order.Views, Type.Order.Favorites], []);
-}
-function searchChannelContents(space_url, query, type, order, filters) {
-    if (type === null) {
-        type = Type.Feed.Mixed;
-    }
-    if (order === null) {
-        order = Type.Order.Chronological;
-    }
-    if (filters !== null && Object.keys(filters).length !== 0) {
-        throw new ScriptException("unreachable");
-    }
-    const space_id = parse_space_url(space_url);
-    const page_size = 30;
-    const initial_page = 1;
-    order = order === null ? Type.Order.Chronological : order;
-    switch (type) {
-        case Type.Feed.Mixed: {
-            const posts_pager = new ChannelPostsResultsPager(query, space_id, initial_page, page_size);
-            const videos_pager = new ChannelVideoResultsPager(query, space_id, initial_page, page_size, order);
-            return new CompositeContentPager([videos_pager, posts_pager]);
-        }
-        default:
-            throw new ScriptException("unreachable");
-    }
-}
-class ChannelPostsResultsPager extends ContentPager {
-    next_page;
-    page_size;
-    space_id;
-    query;
-    constructor(query, space_id, initial_page, page_size) {
-        const response = search_space_posts(query, space_id, initial_page, page_size);
-        const more = response.data.total > initial_page * page_size;
-        super(format_post_search_result(response), more);
-        this.next_page = initial_page + 1;
-        this.page_size = page_size;
-        this.space_id = space_id;
-        this.query = query;
-    }
-    nextPage() {
-        const response = search_space_posts(this.query, this.space_id, this.next_page, this.page_size);
-        this.results = format_post_search_result(response);
-        this.hasMore = response.data.total > this.next_page * this.page_size;
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function search_space_posts(query, space_id, page, page_size) {
-    const space_contents_search_prefix = "https://api.bilibili.com/x/space/dynamic/search";
-    const params = {
-        mid: space_id.toString(),
-        keyword: query,
-        pn: page.toString(),
-        ps: page_size.toString(),
-    };
-    const url = create_url(space_contents_search_prefix, params).toString();
-    const now = Date.now();
-    const json = local_http.GET(url, {}, false).body;
-    log_network_call(now);
-    const search_response = JSON.parse(json);
-    return search_response;
-}
-// TODO the post search results are really hard to parse. might be best to just load whole posts
-// directly
-function format_post_search_result(response) {
-    const space_posts_response = response;
-    if (space_posts_response.data.cards === null) {
-        return [];
-    }
-    return space_posts_response.data.cards.map(function (card) {
-        const post = JSON.parse(card.card);
-        const space_id = card.desc.user_profile.info.uid;
-        const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
-        const author = new PlatformAuthorLink(author_id, card.desc.user_profile.info.uname, `${SPACE_URL_PREFIX}${space_id}`, card.desc.user_profile.info.face, local_storage_cache.space_cache.get(space_id)?.num_fans);
-        return new PlatformPost({
-            thumbnails: [new Thumbnails([])],
-            images: [],
-            description: (post.dynamic ?? "") + (post.item?.content ?? "") + (post.item?.description ?? ""),
-            // as far as i can tell posts don't have names
-            name: MISSING_NAME,
-            url: `${POST_URL_PREFIX}${card.desc.dynamic_id_str}`,
-            id: new PlatformID(PLATFORM, card.desc.dynamic_id_str, plugin.config.id),
-            author,
-            datetime: Number(card.desc.timestamp)
-        });
-    });
-}
-class ChannelVideoResultsPager extends ContentPager {
-    next_page;
-    page_size;
-    space_id;
-    query;
-    order;
-    space_info;
-    constructor(query, space_id, initial_page, page_size, order) {
-        let space_info = local_storage_cache.space_cache.get(space_id);
-        let search_response;
-        if (space_info === undefined) {
-            const requests = [{
-                    request(builder) { return space_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) { return fan_count_request(space_id, builder); },
-                    process(response) { return JSON.parse(response.body); }
-                }, {
-                    request(builder) {
-                        return space_videos_request(space_id, initial_page, page_size, query, order, builder);
-                    },
-                    process(response) {
-                        if (!response.isOk) {
-                            return { code: -352 };
-                        }
-                        return JSON.parse(response.body);
-                    }
-                }];
-            const [space, fan_count_response, local_search_response] = execute_requests(requests);
-            if (local_search_response.code === -352) {
-                throw new ScriptException("rate limited");
-            }
-            if (space.code !== 0) {
-                throw new ScriptException("Failed to load space info");
-            }
-            search_response = local_search_response;
-            space_info = {
-                num_fans: fan_count_response.data.follower,
-                name: space.data.name,
-                face: space.data.face,
-                live_room: space.data.live_room === null ? null : {
-                    title: space.data.live_room.title,
-                    roomid: space.data.live_room.roomid,
-                    live_status: space.data.live_room.liveStatus === 1,
-                    cover: space.data.live_room.cover, watched_show: {
-                        num: space.data.live_room.watched_show.num
-                    }
-                }
-            };
-            local_storage_cache.space_cache.set(space_id, space_info);
-        }
-        else {
-            const local_search_response = JSON.parse(space_videos_request(space_id, initial_page, page_size, query, order).body);
-            if (local_search_response.code === -352) {
-                throw new ScriptException("rate limited");
-            }
-            search_response = local_search_response;
-        }
-        const more = search_response.data.page.count > initial_page * page_size;
-        super(format_space_videos(search_response, space_id, space_info), more);
-        this.next_page = initial_page + 1;
-        this.page_size = page_size;
-        this.space_id = space_id;
-        this.query = query;
-        this.order = order;
-        this.space_info = space_info;
-    }
-    nextPage() {
-        const search_response = JSON.parse(space_videos_request(this.space_id, this.next_page, this.page_size, this.query, this.order).body);
-        if (search_response.code === -352) {
-            throw new ScriptException("rate limited");
-        }
-        this.results = format_space_videos(search_response, this.space_id, this.space_info);
-        this.hasMore = search_response.data.page.count > this.next_page * this.page_size;
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function getChannelPlaylists(url) {
-    const space_id = parse_space_url(url);
-    let space_info = local_storage_cache.space_cache.get(space_id);
-    let space_favorites_response;
-    if (space_info === undefined) {
-        const requests = [
-            {
-                request(builder) { return space_favorites_request(space_id, builder); },
-                process(response) { return JSON.parse(response.body); }
-            }, {
-                request(builder) { return space_request(space_id, builder); },
-                process(response) { return JSON.parse(response.body); }
-            }, {
-                request(builder) { return fan_count_request(space_id, builder); },
-                process(response) { return JSON.parse(response.body); }
-            }
-        ];
-        const results = execute_requests(requests);
-        const space = results[1];
-        if (space.code !== 0) {
-            trace("Failed loading space info");
-            return new PlaylistPager([], false);
-        }
-        space_info = {
-            num_fans: results[2].data.follower,
-            name: space.data.name,
-            face: space.data.face,
-            live_room: space.data.live_room === null ? null : {
-                title: space.data.live_room.title,
-                roomid: space.data.live_room.roomid,
-                live_status: space.data.live_room.liveStatus === 1,
-                cover: space.data.live_room.cover, watched_show: {
-                    num: space.data.live_room.watched_show.num
-                }
-            }
-        };
-        local_storage_cache.space_cache.set(space_id, space_info);
-        space_favorites_response = results[0];
-    }
-    else {
-        space_favorites_response = JSON.parse(space_favorites_request(space_id).body);
-    }
-    const formatted_favorites = format_space_favorites(space_favorites_response, space_id, space_info);
-    const favorites_pager = new PlaylistPager(formatted_favorites, false);
-    const collections_pager = new SpaceCollectionsContentPager(space_id, 1, 20);
-    const courses_pager = new SpaceCoursesContentPager(space_id, 1, 15);
-    // const bangumi_pager_1 = new SpaceBangumiContentPager(space_id, 1, 24, 1)
-    // const bangumi_pager_2 = new SpaceBangumiContentPager(space_id, 1, 24, 2)
-    return new CompositePlaylistPager([
-        // bangumi_pager_1, bangumi_pager_2, 
-        favorites_pager, collections_pager, courses_pager
-    ]);
-}
-//#endregion
-//#region content
+
 // examples of handled urls
 // https://www.bilibili.com/bangumi/play/ep510760
 // https://live.bilibili.com/26386397
@@ -1811,64 +774,8 @@ function getChannelPlaylists(url) {
 function isContentDetailsUrl(url) {
     return CONTENT_DETAIL_URL_REGEX.test(url);
 }
-function parse_content_details_url(url) {
-    const regex_match_result = url.match(CONTENT_DETAIL_URL_REGEX);
-    if (regex_match_result === null) {
-        throw new ScriptException(`malformed content url: ${url}`);
-    }
-    // Check if this is a bilibili.tv URL (group 6 will be populated)
-    if (regex_match_result[6] !== undefined) {
-        return {
-            subdomain: "bilibili.tv",
-            content_type: "video/",
-            content_id: regex_match_result[6]
-        };
-    }
-    const maybe_subdomain = regex_match_result[1];
-    if (maybe_subdomain === undefined) {
-        throw new ScriptException("unreachable regex error");
-    }
-    const subdomain = maybe_subdomain;
-    const maybe_domain = regex_match_result[2];
-    if (maybe_domain === undefined) {
-        throw new ScriptException("unreachable regex error");
-    }
-    const domain = maybe_domain;
-    const maybe_content_type = regex_match_result[3];
-    if (maybe_content_type === undefined) {
-        throw new ScriptException("unreachable regex error");
-    }
-    let content_type = maybe_content_type;
-    const maybe_content_id = regex_match_result[4];
-    if (maybe_content_id === undefined) {
-        throw new ScriptException("unreachable regex error");
-    }
-    const content_id = maybe_content_id;
-    // handle b23.tv short URLs by following the redirect
-    if (domain === "b23.tv") {
-        const response = local_http.GET(url, {}, false);
-        const new_url = response.body.match(/<meta data-vue-meta="true" itemprop="url" content="(.*?)">/)?.[1];
-        if (new_url !== undefined) {
-            return parse_content_details_url(new_url);
-        }
-        // fallback: try to extract from Location header or other meta tags
-        const redirect_url = response.body.match(/<a href="(https:\/\/www\.bilibili\.com\/video\/[^"]+)">/)?.[1];
-        if (redirect_url !== undefined) {
-            return parse_content_details_url(redirect_url);
-        }
-        content_type = "video/";
-    }
-    // handle weird url format
-    if (content_type === "video/" && /^av[0-9]{15}$/.test(content_id)) {
-        const new_url = local_http.GET(url, {}, false).body.match(/<meta data-vue-meta="true" itemprop="url" content="(.*?)">/)?.[1];
-        if (new_url === undefined) {
-            throw new ScriptException("unreachable regex error");
-        }
-        return parse_content_details_url(new_url);
-    }
-    return { subdomain, content_type, content_id };
-}
 function getContentDetails(url) {
+    const page_number = get_requested_video_page(url);
     const { subdomain, content_type, content_id } = parse_content_details_url(url);
     switch (subdomain) {
         case "live.": {
@@ -1965,15 +872,15 @@ function getContentDetails(url) {
             const post_id = content_id;
             return get_post(post_id);
         }
-        case "www.": return get_video_details(content_type, content_id);
-        case "m.": return get_video_details(content_type, content_id);
-        case "": return get_video_details(content_type, content_id);
-        case "bilibili.tv": return get_video_details(content_type, content_id);
+        case "www.": return get_video_details(content_type, content_id, page_number);
+        case "m.": return get_video_details(content_type, content_id, page_number);
+        case "": return get_video_details(content_type, content_id, page_number);
+        case "bilibili.tv": return get_video_details(content_type, content_id, page_number);
         default:
             throw assert_exhaustive(subdomain, "unreachable");
     }
 }
-function get_video_details(content_type, content_id) {
+function get_video_details(content_type, content_id, page_number) {
     switch (content_type) {
         // TODO as far as i can tell bangumi don't have subtitles
         case "bangumi/play/ep": {
@@ -2015,7 +922,7 @@ function get_video_details(content_type, content_id) {
                 id: platform_video_ID,
                 name: episode_season_meta.long_title,
                 thumbnails: new Thumbnails([new Thumbnail(episode_season_meta.cover, HARDCODED_THUMBNAIL_QUALITY)]),
-                author: new PlatformAuthorLink(platform_creator_ID, upload_info.uname, `${SPACE_URL_PREFIX}${owner_id}`, upload_info.avatar, local_storage_cache.space_cache.get(owner_id)?.num_fans),
+                author: new PlatformAuthorLink(platform_creator_ID, upload_info.uname, `${SPACE_URL_PREFIX}${owner_id}`, upload_info.avatar, get_local_storage_cache().space_cache.get(owner_id)?.num_fans),
                 duration: episode_response.result.video_info.dash.duration,
                 viewCount: episode_info_response.data.stat.view,
                 url: `${EPISODE_URL_PREFIX}${episode_id}`,
@@ -2028,7 +935,7 @@ function get_video_details(content_type, content_id) {
                 datetime: Number(episode_season_meta.pub_time)
                 // the recommendations are other series which in Grayjay are playlists
                 // the recommendations section doesn't currently support playlists
-                // the implementation would be similar to courses for the playlists 
+                // the implementation would be similar to courses for the playlists
                 // getContentRecommendations
             });
             return details;
@@ -2121,8 +1028,34 @@ function get_video_details(content_type, content_id) {
         }
         case "video/": {
             const video_id = content_id;
-            let video_info, play_info, subtitle_response;
-            if (bridge.isLoggedIn()) {
+            let video_info;
+            let play_info;
+            let subtitle_response;
+            const target_page = page_number ?? 1;
+            if (target_page > 1) {
+                video_info = JSON.parse(video_detail_request(video_id).body);
+                if (video_info.code === -404) {
+                    throw new UnavailableException("Invalid video URL or the video has been removed");
+                }
+                const page_entry = video_info.data.View.pages[target_page - 1];
+                const target_cid = page_entry !== undefined ? page_entry.cid : video_info.data.View.cid;
+                if (bridge.isLoggedIn()) {
+                    const requests = [
+                        {
+                            request(builder) { return video_play_request(video_id, target_cid, builder); },
+                            process(response) { return JSON.parse(response.body); }
+                        }, {
+                            request(builder) { return subtitles_request({ bvid: video_id }, target_cid, builder); },
+                            process(response) { return JSON.parse(response.body); }
+                        }
+                    ];
+                    [play_info, subtitle_response] = execute_requests(requests);
+                }
+                else {
+                    play_info = JSON.parse(video_play_request(video_id, target_cid).body);
+                }
+            }
+            else if (bridge.isLoggedIn()) {
                 [video_info, play_info, subtitle_response] = load_video_details(video_id, true);
             }
             else {
@@ -2153,40 +1086,67 @@ function get_video_details(content_type, content_id) {
                 throw new ScriptException("missing description");
             }
             const owner_id = video_info.data.View.owner.mid.toString();
+            const is_multipart = video_info.data.View.videos > 1;
+            const target_page_info = is_multipart ? video_info.data.View.pages[target_page - 1] : undefined;
+            const video_url = page_number !== undefined
+                ? `${VIDEO_URL_PREFIX}${video_id}?p=${page_number}`
+                : `${VIDEO_URL_PREFIX}${video_id}`;
             const platform_video_ID = new PlatformID(PLATFORM, video_id, plugin.config.id);
             const platform_creator_ID = new PlatformID(PLATFORM, owner_id, plugin.config.id);
+            const author = new PlatformAuthorLink(platform_creator_ID, video_info.data.View.owner.name, `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`, video_info.data.View.owner.face, video_info.data.Card.card.fans);
+            const related_videos = video_info.data.Related.map((video) => {
+                return new PlatformVideo({
+                    id: new PlatformID(PLATFORM, video.bvid, plugin.config.id),
+                    name: video.title,
+                    thumbnails: new Thumbnails([new Thumbnail(video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
+                    author: new PlatformAuthorLink(new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id), video.owner.name, `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`, video.owner.face),
+                    datetime: Number(video.pubdate),
+                    url: `${VIDEO_URL_PREFIX}${video.bvid}`,
+                    duration: video.duration,
+                    viewCount: video.stat.view,
+                    isLive: false,
+                    shareUrl: `${VIDEO_URL_PREFIX}${video.bvid}`,
+                });
+            });
+            const get_content_recommendations = is_multipart
+                ? function () {
+                    const next_only_recommendations = get_local_settings()?.multipartNextOnlyRecommendations === true;
+                    const recommendation_plan = get_multipart_recommendation_plan(video_info.data.View.pages, target_page, next_only_recommendations);
+                    const part_videos = recommendation_plan.pages
+                        .map((page) => new PlatformVideo({
+                        id: new PlatformID(PLATFORM, `${video_id}:p${page.page}`, plugin.config.id),
+                        name: page.part,
+                        url: `${VIDEO_URL_PREFIX}${video_id}?p=${page.page}`,
+                        thumbnails: new Thumbnails([new Thumbnail(page.first_frame, HARDCODED_THUMBNAIL_QUALITY)]),
+                        author,
+                        duration: page.duration,
+                        viewCount: video_info.data.View.stat.view,
+                        isLive: false,
+                        shareUrl: `${VIDEO_URL_PREFIX}${video_id}?p=${page.page}`,
+                        datetime: Number(video_info.data.View.pubdate),
+                    }));
+                    return new VideoPager(recommendation_plan.includeRelatedVideos ? [...part_videos, ...related_videos] : part_videos, false);
+                }
+                : function () { return new VideoPager(related_videos, false); };
             const platform_video_details_def = {
                 id: platform_video_ID,
-                name: video_info.data.View.title,
+                name: target_page_info !== undefined
+                    ? `${video_info.data.View.title} - ${target_page_info.part}`
+                    : video_info.data.View.title,
                 thumbnails: new Thumbnails([
                     new Thumbnail(video_info.data.View.pic, HARDCODED_THUMBNAIL_QUALITY)
                 ]),
-                author: new PlatformAuthorLink(platform_creator_ID, video_info.data.View.owner.name, `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`, video_info.data.View.owner.face, video_info.data.Card.card.fans),
+                author,
                 duration: play_info.data.dash.duration,
                 viewCount: video_info.data.View.stat.view,
-                url: `${VIDEO_URL_PREFIX}${video_id}`,
+                url: video_url,
                 isLive: false,
                 description: description.raw_text,
                 video: new UnMuxVideoSourceDescriptor(video_sources, audio_sources),
                 rating: new RatingLikes(video_info.data.View.stat.like),
-                shareUrl: `${VIDEO_URL_PREFIX}${video_id}`,
+                shareUrl: video_url,
                 datetime: Number(video_info.data.View.pubdate),
-                getContentRecommendations: function () {
-                    return new VideoPager(video_info.data.Related.map((video) => {
-                        return new PlatformVideo({
-                            id: new PlatformID(PLATFORM, video.bvid, plugin.config.id),
-                            name: video.title,
-                            thumbnails: new Thumbnails([new Thumbnail(video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
-                            author: new PlatformAuthorLink(new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id), video.owner.name, `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`, video.owner.face),
-                            datetime: Number(video.pubdate),
-                            url: `${VIDEO_URL_PREFIX}${video.bvid}`,
-                            duration: video.duration,
-                            viewCount: video.stat.view,
-                            isLive: false,
-                            shareUrl: `${VIDEO_URL_PREFIX}${video.bvid}`,
-                        });
-                    }), false);
-                }
+                getContentRecommendations: get_content_recommendations
             };
             if (subtitles === undefined) {
                 const details = new PlatformVideoDetails(platform_video_details_def);
@@ -2205,11 +1165,6 @@ function livestream_request(room_id, builder) {
     // https://api.live.bilibili.com/room/v1/Room/get_info
     const room_play_info_url = `https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id=${room_id}&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web&ptype=8`;
     const room_info_url = `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${room_id}`;
-    if (builder !== undefined) {
-        // For batch mode, we still need to implement batch support
-        // For now, return the builder as-is (this path might need future enhancement)
-        return builder;
-    }
     const now = Date.now();
     const play_info_response = local_http.GET(room_play_info_url, {}, false);
     const room_info_response = local_http.GET(room_info_url, {}, false);
@@ -2293,7 +1248,7 @@ function get_post(post_id) {
         id: new PlatformID(PLATFORM, space_post.id_str, plugin.config.id),
         rating: new RatingLikes(space_post.modules.module_stat.like.count),
         textType: Type.Text.HTML,
-        author: new PlatformAuthorLink(new PlatformID(PLATFORM, space_post.modules.module_author.mid.toString(), plugin.config.id), space_post.modules.module_author.name, `${SPACE_URL_PREFIX}${space_post.modules.module_author.mid}`, space_post.modules.module_author.face, local_storage_cache.space_cache.get(space_post.modules.module_author.mid)?.num_fans),
+        author: new PlatformAuthorLink(new PlatformID(PLATFORM, space_post.modules.module_author.mid.toString(), plugin.config.id), space_post.modules.module_author.name, `${SPACE_URL_PREFIX}${space_post.modules.module_author.mid}`, space_post.modules.module_author.face, get_local_storage_cache().space_cache.get(space_post.modules.module_author.mid)?.num_fans),
         content,
         datetime: Number(space_post.modules.module_author.pub_ts)
     });
@@ -2305,7 +1260,7 @@ function download_post(post_id) {
     };
     const url = create_url(single_post_prefix, params).toString();
     const now = Date.now();
-    const json = local_http.GET(url, { Cookie: `buvid3=${local_state.buvid3}`, "User-Agent": USER_AGENT, Host: "api.bilibili.com" }, false).body;
+    const json = local_http.GET(url, { Cookie: `buvid3=${get_local_state().buvid3}`, "User-Agent": USER_AGENT, Host: "api.bilibili.com" }, false).body;
     log_network_call(now);
     const post_response = JSON.parse(json);
     return post_response;
@@ -2500,11 +1455,11 @@ function course_request(id_obj, builder) {
     return result;
 }
 function load_video_details(video_id, is_logged_in = false) {
-    const cid = local_storage_cache.cid_cache.get(video_id);
+    const cid = get_local_storage_cache().cid_cache.get(video_id);
     if (cid === undefined) {
         const detail_response = JSON.parse(video_detail_request(video_id).body);
-        if (detail_response.code == -404) {
-            throw new UnavailableException("Invalid video URL or the video has been removed");
+        if (detail_response.code !== 0) {
+            throw new UnavailableException(`Video unavailable (code: ${detail_response.code})`);
         }
         if (is_logged_in) {
             const requests = [
@@ -2560,7 +1515,7 @@ function video_detail_request(bvid, builder) {
         bvid
     };
     const url = create_signed_url(detail_prefix, params);
-    const buvid3 = local_state.buvid3;
+    const buvid3 = get_local_state().buvid3;
     const runner = builder === undefined ? local_http : builder;
     const now = Date.now();
     const result = runner.GET(url.toString(), {
@@ -2609,6 +1564,12 @@ function subtitles_request(id, cid, builder) {
         log_network_call(now);
     }
     return result;
+}
+function get_multipart_recommendation_plan(pages, target_page, next_only_recommendations) {
+    return {
+        pages: pages.filter((page) => next_only_recommendations ? page.page > target_page : page.page !== target_page),
+        includeRelatedVideos: !next_only_recommendations
+    };
 }
 function format_sources(play_data) {
     const video_sources = play_data.dash.video.map(function (video) {
@@ -2677,85 +1638,9 @@ function format_sources(play_data) {
     });
     return { audio_sources, video_sources };
 }
-//#endregion
-//#region playlists
-// examples of handled urls
-// https://www.bilibili.com/bangumi/play/ss2843
-// https://www.bilibili.com/cheese/play/ss74
-// https://space.bilibili.com/323588182/channel/collectiondetail?sid=2050037
-// https://space.bilibili.com/323588182/channel/seriesdetail?sid=3810720
-// https://space.bilibili.com/491461718/favlist?fid=3153093518
-// https://www.bilibili.com/medialist/detail/ml3153093518
-// https://www.bilibili.com/festival/2022bnj
-// https://www.bilibili.com/watchlater/#/list or https://www.bilibili.com/watchlater/?spm_id_from=333.999.0.0#/list
+
 function isPlaylistUrl(url) {
     return PLAYLIST_URL_REGEX.test(url);
-}
-function searchPlaylists(query) {
-    return new BangumiPager(query, 1, 12);
-}
-class BangumiPager extends PlaylistPager {
-    query;
-    next_page;
-    page_size;
-    constructor(query, initial_page, page_size) {
-        const requests = [{
-                request(builder) { return search_request(query, initial_page, page_size, "media_bangumi", undefined, undefined, builder); },
-                process(response) { return extract_search_results(response, "media_bangumi", initial_page, page_size); }
-            },
-            {
-                request(builder) { return search_request(query, initial_page, page_size, "media_ft", undefined, undefined, builder); },
-                process(response) { return extract_search_results(response, "media_ft", initial_page, page_size); }
-            },];
-        const results = execute_requests(requests);
-        const shows = results[0].search_results;
-        const movies = results[1].search_results;
-        if (movies === null && shows === null) {
-            super([], false);
-        }
-        else {
-            super(format_bangumi_search(shows, movies), results[0].more || results[1].more);
-        }
-        this.next_page = initial_page + 1;
-        this.page_size = page_size;
-        this.query = query;
-    }
-    nextPage() {
-        const requests = [{
-                request: (builder) => { return search_request(this.query, this.next_page, this.page_size, "media_bangumi", undefined, undefined, builder); },
-                process: (response) => { return extract_search_results(response, "media_bangumi", this.next_page, this.page_size); }
-            },
-            {
-                request: (builder) => { return search_request(this.query, this.next_page, this.page_size, "media_ft", undefined, undefined, builder); },
-                process: (response) => { return extract_search_results(response, "media_ft", this.next_page, this.page_size); }
-            },];
-        const results = execute_requests(requests);
-        const shows = results[0].search_results;
-        const movies = results[1].search_results;
-        this.hasMore = results[0].more || results[1].more;
-        this.results = format_bangumi_search(shows, movies);
-        this.next_page += 1;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-function format_bangumi_search(shows, movies) {
-    return interleave_two(shows ?? [], movies ?? []).map(function (item) {
-        if (item.type === "ketang" || item.type === "video" || item.type === "live_room" || item.type === "bili_user") {
-            throw new ScriptException("unreachable");
-        }
-        return new PlatformPlaylist({
-            id: new PlatformID(PLATFORM, item.season_id.toString(), plugin.config.id),
-            name: item.title,
-            author: EMPTY_AUTHOR,
-            url: `${SEASON_URL_PREFIX}${item.season_id}`,
-            videoCount: item.ep_size === 0 ? 1 : item.ep_size,
-            thumbnail: item.cover,
-            datetime: Number(item.pubtime),
-        });
-    });
 }
 function getPlaylist(url) {
     const regex_match_result = url.match(PLAYLIST_URL_REGEX);
@@ -2782,13 +1667,13 @@ function getPlaylist(url) {
             const page_size = 30;
             const initial_page = 1;
             let collection_response;
-            let space_info = local_storage_cache.space_cache.get(space_id);
+            let space_info = get_local_storage_cache().space_cache.get(space_id);
             if (space_info === undefined) {
                 const requests = [{
-                        request(builder) { return space_request(space_id, builder); },
+                        request(builder) { return space_request$1(space_id, builder); },
                         process(response) { return JSON.parse(response.body); }
                     }, {
-                        request(builder) { return fan_count_request(space_id, builder); },
+                        request(builder) { return fan_count_request$1(space_id, builder); },
                         process(response) { return JSON.parse(response.body); }
                     }, {
                         request(builder) { return collection_request(space_id, collection_id, initial_page, page_size, builder); },
@@ -2814,7 +1699,7 @@ function getPlaylist(url) {
                             }
                         }
                     };
-                local_storage_cache.space_cache.set(space_id, space_info);
+                get_local_storage_cache().space_cache.set(space_id, space_info);
             }
             else {
                 const raw_response = collection_request(space_id, collection_id, initial_page, page_size);
@@ -2847,13 +1732,13 @@ function getPlaylist(url) {
             const initial_page = 1;
             const page_size = 30;
             let series_response;
-            let space_info = local_storage_cache.space_cache.get(space_id);
+            let space_info = get_local_storage_cache().space_cache.get(space_id);
             if (space_info === undefined) {
                 const requests = [{
-                        request(builder) { return space_request(space_id, builder); },
+                        request(builder) { return space_request$1(space_id, builder); },
                         process(response) { return JSON.parse(response.body); }
                     }, {
-                        request(builder) { return fan_count_request(space_id, builder); },
+                        request(builder) { return fan_count_request$1(space_id, builder); },
                         process(response) { return JSON.parse(response.body); }
                     }, {
                         request(builder) { return series_request(space_id, series_id, initial_page, page_size, builder); },
@@ -2879,7 +1764,7 @@ function getPlaylist(url) {
                             }
                         }
                     };
-                local_storage_cache.space_cache.set(space_id, space_info);
+                get_local_storage_cache().space_cache.set(space_id, space_info);
             }
             else {
                 const raw_response = series_request(space_id, series_id, initial_page, page_size);
@@ -2930,9 +1815,9 @@ function getPlaylist(url) {
             const videos = watch_later_response.data.list.map(function (video) {
                 const url = `${VIDEO_URL_PREFIX}${video.bvid}`;
                 // update cid cache
-                local_storage_cache.cid_cache.set(video.bvid, video.cid);
+                get_local_storage_cache().cid_cache.set(video.bvid, video.cid);
                 const video_id = new PlatformID(PLATFORM, video.bvid.toString(), plugin.config.id);
-                const author = new PlatformAuthorLink(new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id), video.owner.name, `${SPACE_URL_PREFIX}${video.owner.mid}`, video.owner.face, local_storage_cache.space_cache.get(video.owner.mid)?.num_fans);
+                const author = new PlatformAuthorLink(new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id), video.owner.name, `${SPACE_URL_PREFIX}${video.owner.mid}`, video.owner.face, get_local_storage_cache().space_cache.get(video.owner.mid)?.num_fans);
                 return new PlatformVideo({
                     id: video_id,
                     name: video.title,
@@ -2950,7 +1835,7 @@ function getPlaylist(url) {
             if (first_video === undefined) {
                 throw new ScriptException("unreachable");
             }
-            const author = new PlatformAuthorLink(new PlatformID(PLATFORM, nav_response.data.mid.toString(), plugin.config.id), nav_response.data.uname, `${SPACE_URL_PREFIX}${nav_response.data.mid}`, nav_response.data.face, local_storage_cache.space_cache.get(nav_response.data.mid)?.num_fans);
+            const author = new PlatformAuthorLink(new PlatformID(PLATFORM, nav_response.data.mid.toString(), plugin.config.id), nav_response.data.uname, `${SPACE_URL_PREFIX}${nav_response.data.mid}`, nav_response.data.face, get_local_storage_cache().space_cache.get(nav_response.data.mid)?.num_fans);
             return new PlatformPlaylistDetails({
                 id: new PlatformID(PLATFORM, WATCH_LATER_ID, plugin.config.id),
                 name: "稍后再看", // Watch Later
@@ -3019,7 +1904,7 @@ function collection_request(space_id, collection_id, page, page_size, builder) {
         page_size: page_size.toString()
     };
     const playlist_url = create_url(collection_prefix, params);
-    const buvid3 = local_state.buvid3;
+    const buvid3 = get_local_state().buvid3;
     const runner = builder === undefined ? local_http : builder;
     const now = Date.now();
     const result = runner.GET(playlist_url.toString(), { Cookie: `buvid3=${buvid3}` }, false);
@@ -3033,7 +1918,7 @@ function format_season(season_id, season_response) {
         const url = `${EPISODE_URL_PREFIX}${episode.ep_id}`;
         const video_id = new PlatformID(PLATFORM, episode.ep_id.toString(), plugin.config.id);
         // update cid cache
-        local_storage_cache.cid_cache.set(episode.bvid, episode.cid);
+        get_local_storage_cache().cid_cache.set(episode.bvid, episode.cid);
         return new PlatformVideo({
             id: video_id,
             name: episode.long_title,
@@ -3111,7 +1996,7 @@ function series_request(space_id, series_id, page, page_size, builder) {
         page_size: page_size.toString()
     };
     const playlist_url = create_url(series_prefix, params);
-    const buvid3 = local_state.buvid3;
+    const buvid3 = get_local_state().buvid3;
     const now = Date.now();
     const runner = builder === undefined ? local_http : builder;
     const result = runner.GET(playlist_url.toString(), { Cookie: `buvid3=${buvid3}` }, false);
@@ -3156,7 +2041,7 @@ function load_favorites(favorites_id, page, page_size) {
         ps: page_size.toString()
     };
     const url = create_url(series_prefix, params);
-    const buvid3 = local_state.buvid3;
+    const buvid3 = get_local_state().buvid3;
     const now = Date.now();
     // use the authenticated client so logged in users can view their private favorites lists
     const json = local_http.GET(url.toString(), { Cookie: `buvid3=${buvid3}` }, true).body;
@@ -3169,7 +2054,7 @@ function format_favorites(response) {
     return new PlatformPlaylistDetails({
         id: new PlatformID(PLATFORM, favorites_id.toString(), plugin.config.id),
         name: response.data.info.title,
-        author: new PlatformAuthorLink(new PlatformID(PLATFORM, response.data.info.upper.mid.toString(), plugin.config.id), response.data.info.upper.name, `${SPACE_URL_PREFIX}${response.data.info.upper.mid}`, response.data.info.upper.face, local_storage_cache.space_cache.get(response.data.info.upper.mid)?.num_fans),
+        author: new PlatformAuthorLink(new PlatformID(PLATFORM, response.data.info.upper.mid.toString(), plugin.config.id), response.data.info.upper.name, `${SPACE_URL_PREFIX}${response.data.info.upper.mid}`, response.data.info.upper.face, get_local_storage_cache().space_cache.get(response.data.info.upper.mid)?.num_fans),
         url: `${FAVORITES_URL_PREFIX}${favorites_id}`,
         contents: new FavoritesContentsPager(favorites_id, response, 1, 20),
         videoCount: response.data.info.media_count,
@@ -3198,6 +2083,10 @@ class FavoritesContentsPager extends VideoPager {
     }
 }
 function format_favorites_videos(favorites_response) {
+    if (!favorites_response.data?.medias) {
+        log("WARNING: favorites response has no data or medias: " + JSON.stringify(favorites_response));
+        return [];
+    }
     const videos = favorites_response.data.medias.map(function (video) {
         const url = `${VIDEO_URL_PREFIX}${video.bvid}`;
         const video_id = new PlatformID(PLATFORM, video.bvid, plugin.config.id);
@@ -3206,7 +2095,7 @@ function format_favorites_videos(favorites_response) {
             name: video.title,
             url: url,
             thumbnails: new Thumbnails([new Thumbnail(video.cover, HARDCODED_THUMBNAIL_QUALITY)]),
-            author: new PlatformAuthorLink(new PlatformID(PLATFORM, video.upper.mid.toString(), plugin.config.id), video.upper.name, `${SPACE_URL_PREFIX}${video.upper.mid}`, video.upper.face, local_storage_cache.space_cache.get(video.upper.mid)?.num_fans),
+            author: new PlatformAuthorLink(new PlatformID(PLATFORM, video.upper.mid.toString(), plugin.config.id), video.upper.name, `${SPACE_URL_PREFIX}${video.upper.mid}`, video.upper.face, get_local_storage_cache().space_cache.get(video.upper.mid)?.num_fans),
             duration: video.duration,
             viewCount: video.cnt_info.play,
             isLive: false,
@@ -3218,10 +2107,10 @@ function format_favorites_videos(favorites_response) {
 }
 function festival_request(festival_id, builder) {
     const festival_url = `${FESTIVAL_URL_PREFIX}${festival_id}`;
-    const runner = builder === undefined ? local_http : builder;
+    const runner = local_http ;
     const now = Date.now();
     const result = runner.GET(festival_url.toString(), {}, false);
-    if (builder === undefined) {
+    {
         log_network_call(now);
     }
     return result;
@@ -3244,13 +2133,13 @@ function format_festival(festival_id, festival_response) {
         const url = `${VIDEO_URL_PREFIX}${episode.bvid}`;
         const video_id = new PlatformID(PLATFORM, episode.bvid, plugin.config.id);
         // cache cids
-        local_storage_cache.cid_cache.set(episode.bvid, episode.cid);
+        get_local_storage_cache().cid_cache.set(episode.bvid, episode.cid);
         return new PlatformVideo({
             id: video_id,
             name: episode.title,
             url: url,
             thumbnails: new Thumbnails([new Thumbnail(episode.cover, HARDCODED_THUMBNAIL_QUALITY)]),
-            author: new PlatformAuthorLink(new PlatformID(PLATFORM, episode.author.mid.toString(), plugin.config.id), episode.author.name, `${SPACE_URL_PREFIX}${episode.author.mid}`, episode.author.face, local_storage_cache.space_cache.get(episode.author.mid)?.num_fans),
+            author: new PlatformAuthorLink(new PlatformID(PLATFORM, episode.author.mid.toString(), plugin.config.id), episode.author.name, `${SPACE_URL_PREFIX}${episode.author.mid}`, episode.author.face, get_local_storage_cache().space_cache.get(episode.author.mid)?.num_fans),
             // TODO potentially load this some other way
             // duration: episode.duration / 1000,
             // TODO load this some other way
@@ -3281,8 +2170,1487 @@ function watch_later_request(logged_in, builder) {
     }
     return result;
 }
-//#endregion
-//#region comments
+function fan_count_request$1(space_id, builder) {
+    const space_stat_url_prefix = "https://api.bilibili.com/x/relation/stat";
+    const url = create_url(space_stat_url_prefix, {
+        vmid: space_id.toString()
+    }).toString();
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(url, {}, false);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+function space_request$1(space_id, builder) {
+    const space_stat_url_prefix = "https://api.bilibili.com/x/space/wbi/acc/info";
+    const params = {
+        mid: space_id.toString(),
+    };
+    const url = create_signed_url(space_stat_url_prefix, params).toString();
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(url, {
+        Referer: "https://space.bilibili.com",
+        Host: "api.bilibili.com",
+        "User-Agent": USER_AGENT,
+        Cookie: session_cookie()
+    }, true);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+
+function searchSuggestions(query) {
+    return get_suggestions(query);
+}
+function get_suggestions(query) {
+    const suggestions_url = "https://s.search.bilibili.com/main/suggest";
+    const params = {
+        func: "suggest",
+        suggest_type: "accurate",
+        sub_type: "tag",
+        term: query
+    };
+    const url = create_url(suggestions_url, params).toString();
+    const now = Date.now();
+    const suggestions_json = local_http.GET(url, {}, false).body;
+    log_network_call(now);
+    const suggestions_response = JSON.parse(suggestions_json);
+    return suggestions_response.result.tag.map(function (entry) { return entry.term; });
+}
+function getSearchCapabilities() {
+    return new ResultCapabilities([Type.Feed.Mixed], [Type.Order.Chronological, Type.Order.Views, Type.Order.Favorites], 
+    // TODO implement category filtering
+    [new FilterGroup("期间", // Duration
+        [
+            new FilterCapability("全部时长", "0", "全部时长"), // full duration
+            new FilterCapability("10分钟以下", "1", "10分钟以下"), // Under 10 minutes
+            new FilterCapability("10-30分钟", "2", "10-30分钟"), // 10-30 minutes
+            new FilterCapability("30-60分钟", "3", "30-60分钟"), // 30-60 minutes
+            new FilterCapability("60分钟以上", "4", "60分钟以上"), // More than 60 minutes
+        ], false, "DURATION_FILTER")]);
+}
+function search(query, type, order, filters) {
+    if (!type) {
+        type = Type.Feed.Mixed;
+    }
+    const query_order = (function (order) {
+        if (!order)
+            return undefined;
+        switch (order) {
+            case Type.Order.Chronological:
+                return "pubdate";
+            case Type.Order.Views:
+                return "click";
+            case Type.Order.Favorites:
+                return "stow";
+            default:
+                throw new ScriptException(`unhandled feed order ${order}`);
+        }
+    })(order);
+    const duration = (function (filters) {
+        if (!filters) {
+            return undefined;
+        }
+        const filter = filters["DURATION_FILTER"];
+        if (filter === undefined) {
+            return undefined;
+        }
+        const value = filter[0];
+        if (value === undefined) {
+            return undefined;
+        }
+        switch (value) {
+            case "0":
+                return undefined;
+            case "1":
+                return 1;
+            case "2":
+                return 2;
+            case "3":
+                return 3;
+            case "4":
+                return 4;
+            default:
+                throw new ScriptException(`unhandled feed filter ${filters}`);
+        }
+    })(filters);
+    switch (type) {
+        case Type.Feed.Mixed: {
+            const live_pager = new SearchPager(query, 1, 42, "live", query_order, duration);
+            const video_pager = new SearchPager(query, 1, 42, "video", query_order, duration);
+            const movie_pager = new SearchPager(query, 1, 42, "media_ft", query_order, duration);
+            const show_pager = new SearchPager(query, 1, 42, "media_bangumi", query_order, duration);
+            return new CompositeContentPager([live_pager, video_pager, movie_pager, show_pager]);
+        }
+        default:
+            throw assert_exhaustive(type, "unreachable");
+    }
+}
+class SearchPager extends VideoPager {
+    next_page;
+    page_size;
+    query;
+    type;
+    order;
+    duration;
+    /**
+     * Whole site search pager supporting many different content types
+     * @param query
+     * @param initial_page
+     * @param page_size
+     * @param type
+     * @param order
+     * @param duration
+     */
+    constructor(query, initial_page, page_size, type, order, duration) {
+        const raw_response = search_request(query, initial_page, page_size, type, order, duration);
+        const { search_results, more } = extract_search_results(raw_response, type, initial_page, page_size);
+        if (search_results === null) {
+            super([], false);
+        }
+        else {
+            super(format_search_results(search_results), more);
+        }
+        this.next_page = initial_page + 1;
+        this.page_size = page_size;
+        this.query = query;
+        if (order !== undefined) {
+            this.order = order;
+        }
+        if (duration !== undefined) {
+            this.duration = duration;
+        }
+        this.type = type;
+    }
+    nextPage() {
+        const raw_response = search_request(this.query, this.next_page, this.page_size, this.type, this.order, this.duration);
+        const { search_results, more } = extract_search_results(raw_response, this.type, this.next_page, this.page_size);
+        if (search_results === null) {
+            this.results = [];
+            this.hasMore = false;
+        }
+        else {
+            this.results = format_search_results(search_results);
+            this.hasMore = more;
+        }
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function search_request(query, page, page_size, type, order, duration, builder) {
+    const search_prefix = "https://api.bilibili.com/x/web-interface/wbi/search/type";
+    let params = {
+        search_type: type,
+        page: page.toString(),
+        page_size: page_size.toString(),
+        keyword: query,
+    };
+    if (order !== undefined) {
+        params = { ...params, order };
+    }
+    if (duration !== undefined) {
+        params = { ...params, duration: duration.toString() };
+    }
+    const search_url = create_signed_url(search_prefix, params).toString();
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(search_url, { "User-Agent": USER_AGENT, Cookie: session_cookie() }, false);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+/**
+ *
+ * @param raw_response
+ * @param type
+ * @param page
+ * @param page_size
+ * @returns SearchResultItems and whether there are more results
+ */
+function extract_search_results(raw_response, type, page, page_size) {
+    if (type === "live") {
+        const results = JSON.parse(raw_response.body);
+        if ("v_voucher" in results.data) {
+            throw new ScriptException("unable to load live video search results");
+        }
+        return {
+            search_results: results.data.result === undefined ? null : results.data.result.live_room,
+            more: results.data.pageinfo.live_room.total > page * page_size
+        };
+    }
+    const results = JSON.parse(raw_response.body);
+    return {
+        search_results: results.data.result === undefined ? null : results.data.result,
+        more: results.data.numResults > page * page_size
+    };
+}
+function format_search_results(results) {
+    return results.map(function (item) {
+        switch (item.type) {
+            case "video": {
+                const url = `${VIDEO_URL_PREFIX}${item.bvid}`;
+                const video_id = new PlatformID(PLATFORM, item.bvid, plugin.config.id);
+                const author_id = new PlatformID(PLATFORM, item.mid.toString(), plugin.config.id);
+                const duration = parse_minutes_seconds(item.duration);
+                return new PlatformVideo({
+                    id: video_id,
+                    name: item.title,
+                    url: url,
+                    thumbnails: new Thumbnails([new Thumbnail(`https:${item.pic}`, HARDCODED_THUMBNAIL_QUALITY)]),
+                    author: new PlatformAuthorLink(author_id, item.author, `${SPACE_URL_PREFIX}${item.mid}`, item.upic, get_local_storage_cache().space_cache.get(item.mid)?.num_fans),
+                    duration,
+                    viewCount: item.play,
+                    isLive: false,
+                    shareUrl: url,
+                    datetime: Number(item.pubdate)
+                });
+            }
+            case "live_room": {
+                const url = `${LIVE_ROOM_URL_PREFIX}${item.roomid}`;
+                const video_id = new PlatformID(PLATFORM, item.roomid.toString(), plugin.config.id);
+                const author_id = new PlatformID(PLATFORM, item.uid.toString(), plugin.config.id);
+                return new PlatformVideo({
+                    id: video_id,
+                    name: item.title,
+                    url: url,
+                    thumbnails: new Thumbnails([new Thumbnail(`https:${item.user_cover}`, HARDCODED_THUMBNAIL_QUALITY)]),
+                    author: new PlatformAuthorLink(author_id, item.uname, `${SPACE_URL_PREFIX}${item.uid}`, `https:${item.uface}`, get_local_storage_cache().space_cache.get(item.uid)?.num_fans),
+                    viewCount: item.watched_show.num,
+                    isLive: true,
+                    shareUrl: url,
+                    // TODO assumes China timezone
+                    datetime: (() => {
+                        const liveTime = new Date(`${item.live_time} UTC+8`).getTime();
+                        return isNaN(liveTime) ? HARDCODED_ZERO : Math.floor(liveTime / 1000);
+                    })()
+                });
+            }
+            // TODO once the main search results support playlists courses and shows should return playlists
+            case "ketang": {
+                const season_id = item.id;
+                const course_response = JSON.parse(course_request({ type: "season", id: season_id }).body);
+                const season = format_course(season_id, course_response);
+                const episode = season.contents.results[0];
+                if (episode === undefined) {
+                    throw new ScriptException("missing episodes");
+                }
+                return episode;
+            }
+            case "media_bangumi": {
+                const first_episode = item.eps[0];
+                if (first_episode === undefined) {
+                    throw new ScriptException("unreachable");
+                }
+                const url = `${EPISODE_URL_PREFIX}${first_episode.id}`;
+                const video_id = new PlatformID(PLATFORM, first_episode.id.toString(), plugin.config.id);
+                return new PlatformVideo({
+                    id: video_id,
+                    name: item.title,
+                    url: url,
+                    // TODO figure out if we should include both thumbnails
+                    thumbnails: new Thumbnails([
+                        new Thumbnail(first_episode.cover, HARDCODED_THUMBNAIL_QUALITY),
+                        new Thumbnail(item.cover, HARDCODED_THUMBNAIL_QUALITY)
+                    ]),
+                    author: EMPTY_AUTHOR,
+                    viewCount: HARDCODED_ZERO,
+                    isLive: false,
+                    shareUrl: url,
+                    // TODO assumes China timezone
+                    datetime: Number(item.pubtime)
+                });
+            }
+            case "media_ft": {
+                let first_episode;
+                if (item.eps === null) {
+                    if (item.ep_size !== 0) {
+                        throw new ScriptException("unreachable");
+                    }
+                    const url = item.url;
+                    const { content_id } = parse_content_details_url(url);
+                    first_episode = {
+                        cover: undefined,
+                        id: parseInt(content_id)
+                    };
+                }
+                else {
+                    first_episode = item.eps[0];
+                }
+                if (first_episode === undefined) {
+                    throw new ScriptException("unreachable");
+                }
+                const url = `${EPISODE_URL_PREFIX}${first_episode.id}`;
+                const video_id = new PlatformID(PLATFORM, first_episode.id.toString(), plugin.config.id);
+                const thumbnails = [new Thumbnail(item.cover, HARDCODED_THUMBNAIL_QUALITY)];
+                if (first_episode.cover !== undefined) {
+                    thumbnails.push(new Thumbnail(first_episode.cover, HARDCODED_THUMBNAIL_QUALITY));
+                }
+                return new PlatformVideo({
+                    id: video_id,
+                    name: item.title,
+                    url: url,
+                    // TODO figure out if we should include both thumbnails
+                    thumbnails: new Thumbnails(thumbnails),
+                    author: EMPTY_AUTHOR,
+                    viewCount: HARDCODED_ZERO,
+                    isLive: false,
+                    shareUrl: url,
+                    // TODO assumes China timezone
+                    datetime: Number(item.pubtime)
+                });
+            }
+            case "bili_user":
+                throw new ScriptException("unreachable");
+            default:
+                throw assert_exhaustive(item, "unreachable");
+        }
+    });
+}
+function searchPlaylists(query) {
+    return new BangumiPager(query, 1, 12);
+}
+class BangumiPager extends PlaylistPager {
+    query;
+    next_page;
+    page_size;
+    constructor(query, initial_page, page_size) {
+        const requests = [{
+                request(builder) { return search_request(query, initial_page, page_size, "media_bangumi", undefined, undefined, builder); },
+                process(response) { return extract_search_results(response, "media_bangumi", initial_page, page_size); }
+            },
+            {
+                request(builder) { return search_request(query, initial_page, page_size, "media_ft", undefined, undefined, builder); },
+                process(response) { return extract_search_results(response, "media_ft", initial_page, page_size); }
+            },];
+        const results = execute_requests(requests);
+        const shows = results[0].search_results;
+        const movies = results[1].search_results;
+        if (movies === null && shows === null) {
+            super([], false);
+        }
+        else {
+            super(format_bangumi_search(shows, movies), results[0].more || results[1].more);
+        }
+        this.next_page = initial_page + 1;
+        this.page_size = page_size;
+        this.query = query;
+    }
+    nextPage() {
+        const requests = [{
+                request: (builder) => { return search_request(this.query, this.next_page, this.page_size, "media_bangumi", undefined, undefined, builder); },
+                process: (response) => { return extract_search_results(response, "media_bangumi", this.next_page, this.page_size); }
+            },
+            {
+                request: (builder) => { return search_request(this.query, this.next_page, this.page_size, "media_ft", undefined, undefined, builder); },
+                process: (response) => { return extract_search_results(response, "media_ft", this.next_page, this.page_size); }
+            },];
+        const results = execute_requests(requests);
+        const shows = results[0].search_results;
+        const movies = results[1].search_results;
+        this.hasMore = results[0].more || results[1].more;
+        this.results = format_bangumi_search(shows, movies);
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function format_bangumi_search(shows, movies) {
+    return interleave_two(shows ?? [], movies ?? []).map(function (item) {
+        if (item.type === "ketang" || item.type === "video" || item.type === "live_room" || item.type === "bili_user") {
+            throw new ScriptException("unreachable");
+        }
+        return new PlatformPlaylist({
+            id: new PlatformID(PLATFORM, item.season_id.toString(), plugin.config.id),
+            name: item.title,
+            author: EMPTY_AUTHOR,
+            url: `${SEASON_URL_PREFIX}${item.season_id}`,
+            videoCount: item.ep_size === 0 ? 1 : item.ep_size,
+            thumbnail: item.cover,
+            datetime: Number(item.pubtime),
+        });
+    });
+}
+
+function searchChannels(query) {
+    return new SpacePager(query, 1, 36);
+}
+class SpacePager extends ChannelPager {
+    query;
+    next_page;
+    page_size;
+    constructor(query, initial_page, page_size) {
+        const raw_response = search_request(query, initial_page, page_size, "bili_user", undefined, undefined);
+        const { search_results, more } = extract_search_results(raw_response, "bili_user", initial_page, page_size);
+        if (search_results === null) {
+            super([], false);
+        }
+        else {
+            super(format_space_results(search_results), more);
+        }
+        this.next_page = initial_page + 1;
+        this.page_size = page_size;
+        this.query = query;
+    }
+    nextPage() {
+        const raw_response = search_request(this.query, this.next_page, this.page_size, "bili_user", undefined, undefined);
+        const { search_results, more } = extract_search_results(raw_response, "bili_user", this.next_page, this.page_size);
+        if (search_results === null) {
+            throw new ScriptException("unreachable");
+        }
+        this.hasMore = more;
+        this.results = format_space_results(search_results);
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function format_space_results(space_search_results) {
+    return space_search_results.map(function (result) {
+        if (result.type !== "bili_user") {
+            throw new ScriptException("unreachable");
+        }
+        return new PlatformChannel({
+            id: new PlatformID(PLATFORM, result.mid.toString(), plugin.config.id),
+            name: result.uname,
+            thumbnail: `https:${result.upic}`,
+            subscribers: result.fans,
+            description: result.usign,
+            url: `${SPACE_URL_PREFIX}${result.mid}`,
+            links: {
+                'BiliBili': `${SPACE_URL_PREFIX}${result.mid}`
+            }
+        });
+    });
+}
+// example of handled urls
+// https://space.bilibili.com/491461718
+function isChannelUrl(url) {
+    // Some playlist urls are also Space urls
+    // for example
+    // https://space.bilibili.com/491461718/favlist?fid=3153093518
+    if (PLAYLIST_URL_REGEX.test(url)) {
+        return false;
+    }
+    return SPACE_URL_REGEX.test(url);
+}
+function getChannel(url) {
+    const space_id = parse_space_url(url);
+    const requests = [{
+            request(builder) { return space_request(space_id, builder); },
+            process(response) { return JSON.parse(response.body); }
+        }, {
+            request(builder) { return fan_count_request(space_id, builder); },
+            process(response) { return JSON.parse(response.body); }
+        }];
+    const [space, fan_count_response] = execute_requests(requests);
+    if (space.code !== 0) {
+        trace("Failed loading space info");
+        return new PlatformChannel({
+            id: new PlatformID(PLATFORM, space_id.toString(), plugin.config.id),
+            name: NAME_LOAD_FAILED,
+            thumbnail: "",
+            url: `${SPACE_URL_PREFIX}${space_id}`,
+            links: {
+                'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
+            }
+        });
+    }
+    // cache results
+    get_local_storage_cache().space_cache.set(space_id, {
+        num_fans: fan_count_response.data.follower,
+        name: space.data.name,
+        face: space.data.face,
+        live_room: space.data.live_room === null ? null : {
+            title: space.data.live_room.title,
+            roomid: space.data.live_room.roomid,
+            live_status: space.data.live_room.liveStatus === 1,
+            cover: space.data.live_room.cover, watched_show: {
+                num: space.data.live_room.watched_show.num
+            }
+        }
+    });
+    const is_default_banner = new RegExp(/cb1c3ef50e22b6096fde67febe863494caefebad/).test(space.data.top_photo);
+    const channel = new PlatformChannel({
+        id: new PlatformID(PLATFORM, space_id.toString(), plugin.config.id),
+        name: space.data.name,
+        thumbnail: space.data.face,
+        subscribers: fan_count_response.data.follower,
+        description: space.data.sign,
+        url: `${SPACE_URL_PREFIX}${space_id}`,
+        links: {
+            'BiliBili': `${SPACE_URL_PREFIX}${space_id}`
+        }
+    });
+    return is_default_banner ? channel : {
+        ...channel, banner: space.data.top_photo
+    };
+}
+function parse_space_url(url) {
+    const match_results = url.match(SPACE_URL_REGEX);
+    if (match_results === null) {
+        throw new ScriptException(`malformed space url: ${url}`);
+    }
+    // Group 1: space.bilibili.com/ID, Group 3: www.bilibili.com/space/ID, Group 5: m.bilibili.com/space/ID, Group 7: bilibili.tv/lang/space/ID
+    const maybe_space_id = match_results[1] !== undefined ? match_results[1] : (match_results[3] !== undefined ? match_results[3] : (match_results[5] !== undefined ? match_results[5] : match_results[7]));
+    if (maybe_space_id === undefined) {
+        throw new ScriptException("unreachable regex error");
+    }
+    const space_id = parseInt(maybe_space_id);
+    return space_id;
+}
+function fan_count_request(space_id, builder) {
+    const space_stat_url_prefix = "https://api.bilibili.com/x/relation/stat";
+    const url = create_url(space_stat_url_prefix, {
+        vmid: space_id.toString()
+    }).toString();
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(url, {}, false);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+function space_request(space_id, builder) {
+    const space_stat_url_prefix = "https://api.bilibili.com/x/space/wbi/acc/info";
+    const params = {
+        mid: space_id.toString(),
+    };
+    const url = create_signed_url(space_stat_url_prefix, params).toString();
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(url, {
+        Referer: "https://space.bilibili.com",
+        Host: "api.bilibili.com",
+        "User-Agent": USER_AGENT,
+        Cookie: session_cookie()
+    }, true);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+
+function getChannelCapabilities() {
+    return new ResultCapabilities([
+        Type.Feed.Mixed,
+        Type.Feed.Live,
+        Type.Feed.Videos,
+    ], [
+        Type.Order.Chronological,
+        Type.Order.Favorites,
+        Type.Order.Views
+    ], []);
+}
+function getChannelContents(url, type, order, filters) {
+    if (!type) {
+        type = Type.Feed.Mixed;
+    }
+    if (filters) {
+        throw new ScriptException("unreachable");
+    }
+    if (order && type !== Type.Feed.Videos) {
+        trace("order only applies to videos");
+    }
+    const space_id = parse_space_url(url);
+    const effective_order = order || Type.Order.Chronological;
+    switch (type) {
+        case Type.Feed.Videos:
+            return new SpaceVideosContentPager(space_id, 1, 25, effective_order);
+        case Type.Feed.Mixed: {
+            const posts_pager = new SpacePostsContentPager(space_id);
+            const videos_pager = new SpaceVideosContentPager(space_id, 1, 25, effective_order);
+            const live_pager = get_space_live_pager(space_id);
+            return new CompositeContentPager([live_pager, videos_pager, posts_pager]);
+        }
+        case Type.Feed.Live: {
+            return get_space_live_pager(space_id);
+        }
+        default:
+            throw assert_exhaustive(type, "unreachable");
+    }
+}
+function get_space_live_pager(space_id) {
+    let space_info = get_local_storage_cache().space_cache.get(space_id);
+    if (space_info === undefined) {
+        const requests = [{
+                request(builder) { return space_request(space_id, builder); },
+                process(response) { return JSON.parse(response.body); }
+            }, {
+                request(builder) { return fan_count_request(space_id, builder); },
+                process(response) { return JSON.parse(response.body); }
+            }];
+        const [space, fan_count_response] = execute_requests(requests);
+        if (space.code !== 0) {
+            trace("Failed loading space info");
+            return new VideoPager([], false);
+        }
+        space_info = {
+            num_fans: fan_count_response.data.follower,
+            name: space.data.name,
+            face: space.data.face,
+            live_room: space.data.live_room === null ? null : {
+                title: space.data.live_room.title,
+                roomid: space.data.live_room.roomid,
+                live_status: space.data.live_room.liveStatus === 1,
+                cover: space.data.live_room.cover, watched_show: {
+                    num: space.data.live_room.watched_show.num
+                }
+            }
+        };
+        // cache results
+        get_local_storage_cache().space_cache.set(space_id, space_info);
+    }
+    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
+    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
+    const live_room = space_info.live_room !== null
+        && space_info.live_room.live_status === true
+        ? [new PlatformVideo({
+                id: new PlatformID(PLATFORM, space_info.live_room.roomid.toString(), plugin.config.id),
+                name: space_info.live_room.title,
+                url: `${LIVE_ROOM_URL_PREFIX}${space_info.live_room.roomid}`,
+                thumbnails: new Thumbnails([new Thumbnail(space_info.live_room.cover, HARDCODED_THUMBNAIL_QUALITY)]),
+                author,
+                viewCount: space_info.live_room.watched_show.num,
+                isLive: true,
+                shareUrl: `${LIVE_ROOM_URL_PREFIX}${space_info.live_room.roomid}`,
+                // TODO load from cache. "now" is incorrect but it does result in sorting to the top
+                // It would be better however to load the actual stream start time
+                datetime: Date.now() / 1000
+            })]
+        : [];
+    return new VideoPager(live_room, false);
+}
+class SpaceCollectionsContentPager extends PlaylistPager {
+    next_page;
+    page_size;
+    space_info;
+    space_id;
+    constructor(space_id, initial_page, page_size) {
+        let space_info = get_local_storage_cache().space_cache.get(space_id);
+        let space_collections_response;
+        if (space_info === undefined) {
+            const requests = [
+                {
+                    request(builder) {
+                        return space_collections_request(space_id, initial_page, page_size, builder);
+                    },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return space_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return fan_count_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }
+            ];
+            const results = execute_requests(requests);
+            const space = results[1];
+            if (space.code !== 0) {
+                throw new ScriptException("Failed to load space info");
+            }
+            space_info = {
+                num_fans: results[2].data.follower,
+                name: space.data.name,
+                face: space.data.face,
+                live_room: space.data.live_room === null ? null : {
+                    title: space.data.live_room.title,
+                    roomid: space.data.live_room.roomid,
+                    live_status: space.data.live_room.liveStatus === 1,
+                    cover: space.data.live_room.cover, watched_show: {
+                        num: space.data.live_room.watched_show.num
+                    }
+                }
+            };
+            get_local_storage_cache().space_cache.set(space_id, space_info);
+            space_collections_response = results[0];
+        }
+        else {
+            space_collections_response = JSON.parse(space_collections_request(space_id, initial_page, page_size).body);
+        }
+        const has_more = space_collections_response.data.items_lists.page.total > initial_page * page_size;
+        super(format_space_collections(space_collections_response, space_id, space_info), has_more);
+        this.next_page = initial_page + 1;
+        this.page_size = page_size;
+        this.space_id = space_id;
+        this.space_info = space_info;
+    }
+    nextPage() {
+        const space_collections_response = JSON.parse(space_collections_request(this.space_id, this.next_page, this.page_size).body);
+        this.results = format_space_collections(space_collections_response, this.space_id, this.space_info);
+        this.hasMore = space_collections_response.data.items_lists.page.total > this.next_page * this.page_size;
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function space_collections_request(space_id, page, page_size, builder) {
+    const collection_prefix = "https://api.bilibili.com/x/polymer/web-space/seasons_series_list";
+    const params = {
+        mid: space_id.toString(),
+        page_num: page.toString(),
+        page_size: page_size.toString()
+    };
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(create_signed_url(collection_prefix, params).toString(), { Cookie: `buvid3=${get_local_state().buvid3}` }, false);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+function format_space_collections(space_collections_response, space_id, space_info) {
+    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
+    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
+    return space_collections_response.data.items_lists.seasons_list.map(function (season) {
+        return new PlatformPlaylist({
+            id: new PlatformID(PLATFORM, season.meta.season_id.toString(), plugin.config.id),
+            name: season.meta.name,
+            author,
+            url: `${SPACE_URL_PREFIX}${space_id}${COLLECTION_URL_PREFIX}${season.meta.season_id}`,
+            videoCount: season.meta.total,
+            thumbnail: season.meta.cover
+        });
+    }).concat(space_collections_response.data.items_lists.series_list.map(function (series) {
+        return new PlatformPlaylist({
+            id: new PlatformID(PLATFORM, series.meta.series_id.toString(), plugin.config.id),
+            name: series.meta.name,
+            author,
+            url: `${SPACE_URL_PREFIX}${space_id}${SERIES_URL_PREFIX}${series.meta.series_id}`,
+            videoCount: series.meta.total,
+            thumbnail: series.meta.cover
+        });
+    }));
+}
+class SpaceBangumiContentPager extends PlaylistPager {
+    type;
+    next_page;
+    page_size;
+    space_info;
+    space_id;
+    /**
+     *
+     * @param space_id
+     * @param initial_page
+     * @param page_size
+     * @param type i'm not entirely sure what this does i think it's a different type of bangumi
+     */
+    constructor(space_id, initial_page, page_size, type) {
+        let space_info = get_local_storage_cache().space_cache.get(space_id);
+        let space_bangumi_response;
+        if (space_info === undefined) {
+            const requests = [
+                {
+                    request(builder) { return space_bangumi_request(space_id, initial_page, page_size, type, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return space_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return fan_count_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }
+            ];
+            const results = execute_requests(requests);
+            const space = results[1];
+            if (space.code !== 0) {
+                throw new ScriptException("Failed to load space info");
+            }
+            space_info = {
+                num_fans: results[2].data.follower,
+                name: space.data.name,
+                face: space.data.face,
+                live_room: space.data.live_room === null ? null : {
+                    title: space.data.live_room.title,
+                    roomid: space.data.live_room.roomid,
+                    live_status: space.data.live_room.liveStatus === 1,
+                    cover: space.data.live_room.cover, watched_show: {
+                        num: space.data.live_room.watched_show.num
+                    }
+                }
+            };
+            get_local_storage_cache().space_cache.set(space_id, space_info);
+            space_bangumi_response = results[0];
+        }
+        else {
+            space_bangumi_response = JSON.parse(space_bangumi_request(space_id, initial_page, page_size, type).body);
+        }
+        log(space_bangumi_response);
+        const has_more = space_bangumi_response.data.total > space_bangumi_response.data.ps * space_bangumi_response.data.pn;
+        super(format_space_bangumi(space_bangumi_response, space_id, space_info), has_more);
+        this.type = type;
+        this.next_page = initial_page + 1;
+        this.page_size = page_size;
+        this.space_id = space_id;
+        this.space_info = space_info;
+    }
+    nextPage() {
+        const space_bangumi_response = JSON.parse(space_bangumi_request(this.space_id, this.next_page, this.page_size, this.type).body);
+        log(space_bangumi_response);
+        this.results = format_space_bangumi(space_bangumi_response, this.space_id, this.space_info);
+        this.hasMore = space_bangumi_response.data.total > space_bangumi_response.data.ps * space_bangumi_response.data.pn;
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function space_bangumi_request(space_id, page, page_size, type, builder) {
+    const course_prefix = "https://api.bilibili.com/x/space/bangumi/follow/list";
+    const params = {
+        vmid: space_id.toString(),
+        pn: page.toString(),
+        ps: page_size.toString(),
+        type: type.toString()
+    };
+    const url = create_url(course_prefix, params).toString();
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(url, {}, false);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+function format_space_bangumi(space_courses_response, space_id, space_info) {
+    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
+    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
+    return space_courses_response.data.list.map(function (season) {
+        const releaseTime = new Date(season.publish.release_date).getTime();
+        return new PlatformPlaylist({
+            id: new PlatformID(PLATFORM, season.season_id.toString(), plugin.config.id),
+            name: season.title,
+            author,
+            url: `${SEASON_URL_PREFIX}${season.season_id}`,
+            videoCount: season.formal_ep_count,
+            thumbnail: season.cover,
+            thumbnails: new Thumbnails([new Thumbnail(season.cover, HARDCODED_THUMBNAIL_QUALITY)]),
+            datetime: isNaN(releaseTime) ? HARDCODED_ZERO : Math.floor(releaseTime / 1000)
+        });
+    });
+}
+class SpaceCoursesContentPager extends PlaylistPager {
+    next_page;
+    page_size;
+    space_info;
+    space_id;
+    constructor(space_id, initial_page, page_size) {
+        let space_info = get_local_storage_cache().space_cache.get(space_id);
+        let space_courses_response;
+        if (space_info === undefined) {
+            const requests = [
+                {
+                    request(builder) { return space_courses_request(space_id, initial_page, page_size, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return space_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return fan_count_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }
+            ];
+            const results = execute_requests(requests);
+            const space = results[1];
+            if (space.code !== 0) {
+                throw new ScriptException("Failed to load space info");
+            }
+            space_info = {
+                num_fans: results[2].data.follower,
+                name: space.data.name,
+                face: space.data.face,
+                live_room: space.data.live_room === null ? null : {
+                    title: space.data.live_room.title,
+                    roomid: space.data.live_room.roomid,
+                    live_status: space.data.live_room.liveStatus === 1,
+                    cover: space.data.live_room.cover, watched_show: {
+                        num: space.data.live_room.watched_show.num
+                    }
+                }
+            };
+            get_local_storage_cache().space_cache.set(space_id, space_info);
+            space_courses_response = results[0];
+        }
+        else {
+            space_courses_response = JSON.parse(space_courses_request(space_id, initial_page, page_size).body);
+        }
+        const has_more = space_courses_response.data.page.next;
+        super(format_space_courses(space_courses_response, space_id, space_info), has_more);
+        this.next_page = initial_page + 1;
+        this.page_size = page_size;
+        this.space_id = space_id;
+        this.space_info = space_info;
+    }
+    nextPage() {
+        const space_courses_response = JSON.parse(space_courses_request(this.space_id, this.next_page, this.page_size).body);
+        this.results = format_space_courses(space_courses_response, this.space_id, this.space_info);
+        this.hasMore = space_courses_response.data.page.next;
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function space_courses_request(space_id, page, page_size, builder) {
+    const course_prefix = "https://api.bilibili.com/pugv/app/web/season/page";
+    const params = {
+        mid: space_id.toString(),
+        pn: page.toString(),
+        ps: page_size.toString()
+    };
+    const url = create_url(course_prefix, params).toString();
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(url, {}, false);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+function format_space_courses(space_courses_response, space_id, space_info) {
+    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
+    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
+    return space_courses_response.data.items.map(function (course) {
+        return new PlatformPlaylist({
+            id: new PlatformID(PLATFORM, course.season_id.toString(), plugin.config.id),
+            name: course.title,
+            author,
+            url: `${COURSE_URL_PREFIX}${course.season_id}`,
+            videoCount: course.ep_count,
+            thumbnail: course.cover
+        });
+    });
+}
+class SpaceVideosContentPager extends VideoPager {
+    page_size;
+    next_page;
+    space_info;
+    space_id;
+    constructor(space_id, initial_page, page_size, order) {
+        let space_info = get_local_storage_cache().space_cache.get(space_id);
+        if (space_info === undefined) {
+            const requests = [{
+                    request(builder) { return space_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return fan_count_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }];
+            const [space, fan_count] = execute_requests(requests);
+            if (space.code !== 0) {
+                throw new ScriptException("Failed to load space info");
+            }
+            space_info = {
+                num_fans: fan_count.data.follower,
+                name: space.data.name,
+                face: space.data.face,
+                live_room: space.data.live_room === null ? null : {
+                    title: space.data.live_room.title,
+                    roomid: space.data.live_room.roomid,
+                    live_status: space.data.live_room.liveStatus === 1,
+                    cover: space.data.live_room.cover, watched_show: {
+                        num: space.data.live_room.watched_show.num
+                    }
+                }
+            };
+            get_local_storage_cache().space_cache.set(space_id, space_info);
+        }
+        const maybe_space_videos_response = JSON.parse(space_videos_request(space_id, initial_page, page_size, undefined, order).body);
+        if (maybe_space_videos_response.code === -352) {
+            throw new ScriptException("rate limited");
+        }
+        const space_videos_response = maybe_space_videos_response;
+        const has_more = space_videos_response.data.page.count > initial_page * page_size;
+        super(format_space_videos(space_videos_response, space_id, space_info), has_more);
+        this.next_page = 2;
+        this.space_id = space_id;
+        this.page_size = page_size;
+        this.space_info = space_info;
+    }
+    nextPage() {
+        const maybe_space_videos_response = JSON.parse(space_videos_request(this.space_id, this.next_page, this.page_size, undefined, undefined).body);
+        if (maybe_space_videos_response.code === -352) {
+            throw new ScriptException("rate limited");
+        }
+        const space_search_response = maybe_space_videos_response;
+        this.results = format_space_videos(space_search_response, this.space_id, this.space_info);
+        this.hasMore = space_search_response.data.page.count > this.next_page * this.page_size;
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function space_videos_request(space_id, page, page_size, keyword, order, builder) {
+    const space_contents_search_prefix = "https://api.bilibili.com/x/space/wbi/arc/search";
+    let params = {
+        mid: space_id.toString(),
+        pn: page.toString(),
+        ps: page_size.toString(),
+        platform: "web",
+        web_location: "333.1387"
+    };
+    if (order !== undefined) {
+        params = {
+            ...params,
+            order: (function (order) {
+                switch (order) {
+                    case Type.Order.Chronological:
+                        return "pubdate";
+                    case Type.Order.Favorites:
+                        return "stow";
+                    case Type.Order.Views:
+                        return "click";
+                    case "CHRONOLOGICAL":
+                        return "pubdate";
+                    default:
+                        throw new ScriptException(`unhandled ordering ${order}`);
+                }
+            })(order)
+        };
+    }
+    if (keyword !== undefined) {
+        params = { ...params, keyword };
+    }
+    const baseHeaders = {
+        Cookie: session_cookie(),
+        Host: "api.bilibili.com",
+        Referer: "https://space.bilibili.com"
+    };
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        const url = create_signed_url(space_contents_search_prefix, params).toString();
+        const now = Date.now();
+        const result = local_http.GET(url, { "User-Agent": USER_AGENT, ...baseHeaders }, true);
+        log_network_call(now);
+        if (result.isOk) {
+            return result;
+        }
+        const status = result.code;
+        if ((status === 412 || status === 429 || status >= 500) && attempt < MAX_ATTEMPTS) {
+            const delay = attempt * 1000;
+            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying in ${delay}ms`);
+            bridge.sleep(delay);
+            continue;
+        }
+        if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
+            trace(`space_videos_request falling back to httpimp after HTTP ${status}`);
+            const impUrl = create_signed_url(space_contents_search_prefix, params).toString();
+            const impNow = Date.now();
+            const impResult = httpimp.GET(impUrl, baseHeaders, true);
+            log_network_call(impNow);
+            if (impResult.isOk) {
+                return impResult;
+            }
+        }
+        throw new ScriptException(`Failed to load channel videos (HTTP ${status})`);
+    }
+    throw new ScriptException("unreachable");
+}
+function format_space_videos(space_videos_response, space_id, space_info) {
+    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
+    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
+    return space_videos_response.data.list.vlist.map(function (space_video) {
+        const url = `${VIDEO_URL_PREFIX}${space_video.bvid}`;
+        const video_id = new PlatformID(PLATFORM, space_video.bvid, plugin.config.id);
+        const duration = parse_minutes_seconds(space_video.length);
+        return new PlatformVideo({
+            id: video_id,
+            name: space_video.title,
+            url: url,
+            thumbnails: new Thumbnails([new Thumbnail(space_video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
+            author,
+            duration,
+            viewCount: space_video.play === "--" ? 0 : space_video.play,
+            isLive: false,
+            shareUrl: url,
+            datetime: Number(space_video.created)
+        });
+    });
+}
+class SpacePostsContentPager extends ContentPager {
+    posts_offset;
+    space_info;
+    space_id;
+    constructor(space_id) {
+        let space_info = get_local_storage_cache().space_cache.get(space_id);
+        let space_posts_response;
+        if (space_info === undefined) {
+            const requests = [
+                {
+                    request(builder) { return space_posts_request(space_id, undefined, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return space_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return fan_count_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }
+            ];
+            const results = execute_requests(requests);
+            const space = results[1];
+            if (space.code !== 0) {
+                throw new ScriptException("Failed to load space info");
+            }
+            space_info = {
+                num_fans: results[2].data.follower,
+                name: space.data.name,
+                face: space.data.face,
+                live_room: space.data.live_room === null ? null : {
+                    title: space.data.live_room.title,
+                    roomid: space.data.live_room.roomid,
+                    live_status: space.data.live_room.liveStatus === 1,
+                    cover: space.data.live_room.cover, watched_show: {
+                        num: space.data.live_room.watched_show.num
+                    }
+                }
+            };
+            get_local_storage_cache().space_cache.set(space_id, space_info);
+            space_posts_response = results[0];
+        }
+        else {
+            space_posts_response = JSON.parse(space_posts_request(space_id, undefined).body);
+        }
+        if (space_posts_response.code === -352) {
+            throw new LoginRequiredException("rate limited: login or wait to view more posts");
+        }
+        const has_more = space_posts_response.data.has_more;
+        super(format_space_posts(space_posts_response, space_id, space_info), has_more);
+        this.posts_offset = space_posts_response.data.offset;
+        this.space_id = space_id;
+        this.space_info = space_info;
+    }
+    nextPage() {
+        const space_posts_response = JSON.parse(space_posts_request(this.space_id, this.posts_offset).body);
+        if (space_posts_response.code === -352) {
+            throw new LoginRequiredException("rate limited: login or wait to view more posts");
+        }
+        this.results = format_space_posts(space_posts_response, this.space_id, this.space_info);
+        this.hasMore = space_posts_response.data.has_more;
+        this.posts_offset = space_posts_response.data.offset;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function space_posts_request(space_id, offset, builder) {
+    const space_post_feed_prefix = "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space";
+    const params = offset ? {
+        host_mid: space_id.toString(),
+        offset: offset.toString()
+    } : {
+        host_mid: space_id.toString()
+    };
+    const url = create_signed_url(space_post_feed_prefix, params).toString();
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    const result = runner.GET(url, {
+        Host: "api.bilibili.com",
+        Cookie: session_cookie(),
+        Referer: "https://space.bilibili.com",
+        "User-Agent": USER_AGENT
+    }, true);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+function format_space_posts(space_posts_response, space_id, space_info) {
+    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
+    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
+    return space_posts_response.data.items.flatMap(function (space_post) {
+        // ignore video posts (because it creates duplicate items in the combined feed)
+        if (space_post.type === "DYNAMIC_TYPE_AV") {
+            return [];
+        }
+        const desc = space_post.modules.module_dynamic.desc;
+        const images = [];
+        const thumbnails = [];
+        const primary_content = desc?.rich_text_nodes.map(function (node) { return format_text_node(node, images, thumbnails); }).join("");
+        const major = space_post.modules.module_dynamic.major;
+        const major_links = major !== null ? format_major(major, thumbnails, images) : undefined;
+        const topic = space_post.modules.module_dynamic.topic;
+        const topic_string = topic ? `<a href="${topic?.jump_url}">${topic.name}</a>\n` : undefined;
+        const reference = space_post.orig;
+        const reference_string = reference ? `<a href="${`${POST_URL_PREFIX}${reference.id_str}`}">${POST_URL_PREFIX}${reference.id_str}</a>` : undefined;
+        const content = (primary_content ? primary_content + "\n" : "") + (topic_string ?? "") + (major_links ?? "") + (reference_string ?? "");
+        return [new PlatformPostDetails({
+                thumbnails,
+                images,
+                description: content,
+                // as far as i can tell posts don't have names
+                name: MISSING_NAME,
+                url: `${POST_URL_PREFIX}${space_post.id_str}`,
+                id: new PlatformID(PLATFORM, space_post.id_str, plugin.config.id),
+                rating: new RatingLikes(space_post.modules.module_stat.like.count),
+                textType: Type.Text.HTML,
+                author,
+                content,
+                datetime: Number(space_post.modules.module_author.pub_ts)
+            })];
+    });
+}
+function space_favorites_request(space_id, builder) {
+    const favorites_prefix = "https://api.bilibili.com/x/v3/fav/folder/created/list-all";
+    const params = {
+        up_mid: space_id.toString()
+    };
+    const runner = builder === undefined ? local_http : builder;
+    const now = Date.now();
+    // use the authenticated client so logged in users can view their private favorites lists
+    const result = runner.GET(create_url(favorites_prefix, params).toString(), { "User-Agent": USER_AGENT }, true);
+    if (builder === undefined) {
+        log_network_call(now);
+    }
+    return result;
+}
+function format_space_favorites(space_favorites_response, space_id, space_info) {
+    const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
+    const author = new PlatformAuthorLink(author_id, space_info.name, `${SPACE_URL_PREFIX}${space_id}`, space_info.face, space_info.num_fans);
+    if (space_favorites_response.data !== null && space_favorites_response.data.list !== null) {
+        return space_favorites_response.data.list.map(function (favorite_list) {
+            return new PlatformPlaylist({
+                id: new PlatformID(PLATFORM, favorite_list.id.toString(), plugin.config.id),
+                name: favorite_list.title,
+                author,
+                url: `${FAVORITES_URL_PREFIX}${favorite_list.id}`,
+                videoCount: favorite_list.media_count,
+                // thumbnail: TODO MISSING_THUMBNAIL
+            });
+        });
+    }
+    return [];
+}
+// TODO the order and filtering only applies to videos not posts but there is not a way of specifying that
+function getSearchChannelContentsCapabilities() {
+    // TODO there are filter options but they only show up after a search has been returned
+    return new ResultCapabilities([Type.Feed.Mixed], [Type.Order.Chronological, Type.Order.Views, Type.Order.Favorites], []);
+}
+function searchChannelContents(space_url, query, type, order, filters) {
+    if (!type) {
+        type = Type.Feed.Mixed;
+    }
+    if (!order) {
+        order = Type.Order.Chronological;
+    }
+    if (filters && Object.keys(filters).length !== 0) {
+        throw new ScriptException("unreachable");
+    }
+    const space_id = parse_space_url(space_url);
+    const page_size = 30;
+    const initial_page = 1;
+    switch (type) {
+        case Type.Feed.Mixed: {
+            const posts_pager = new ChannelPostsResultsPager(query, space_id, initial_page, page_size);
+            const videos_pager = new ChannelVideoResultsPager(query, space_id, initial_page, page_size, order);
+            return new CompositeContentPager([videos_pager, posts_pager]);
+        }
+        default:
+            throw new ScriptException("unreachable");
+    }
+}
+class ChannelPostsResultsPager extends ContentPager {
+    next_page;
+    page_size;
+    space_id;
+    query;
+    constructor(query, space_id, initial_page, page_size) {
+        const response = search_space_posts(query, space_id, initial_page, page_size);
+        const more = response.data.total > initial_page * page_size;
+        super(format_post_search_result(response), more);
+        this.next_page = initial_page + 1;
+        this.page_size = page_size;
+        this.space_id = space_id;
+        this.query = query;
+    }
+    nextPage() {
+        const response = search_space_posts(this.query, this.space_id, this.next_page, this.page_size);
+        this.results = format_post_search_result(response);
+        this.hasMore = response.data.total > this.next_page * this.page_size;
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function search_space_posts(query, space_id, page, page_size) {
+    const space_contents_search_prefix = "https://api.bilibili.com/x/space/dynamic/search";
+    const params = {
+        mid: space_id.toString(),
+        keyword: query,
+        pn: page.toString(),
+        ps: page_size.toString(),
+    };
+    const url = create_url(space_contents_search_prefix, params).toString();
+    const now = Date.now();
+    const json = local_http.GET(url, {}, false).body;
+    log_network_call(now);
+    const search_response = JSON.parse(json);
+    return search_response;
+}
+// TODO the post search results are really hard to parse. might be best to just load whole posts
+// directly
+function format_post_search_result(response) {
+    const space_posts_response = response;
+    if (space_posts_response.data.cards === null) {
+        return [];
+    }
+    return space_posts_response.data.cards.map(function (card) {
+        const post = JSON.parse(card.card);
+        const space_id = card.desc.user_profile.info.uid;
+        const author_id = new PlatformID(PLATFORM, space_id.toString(), plugin.config.id);
+        const author = new PlatformAuthorLink(author_id, card.desc.user_profile.info.uname, `${SPACE_URL_PREFIX}${space_id}`, card.desc.user_profile.info.face, get_local_storage_cache().space_cache.get(space_id)?.num_fans);
+        return new PlatformPost({
+            thumbnails: [new Thumbnails([])],
+            images: [],
+            description: (post.dynamic ?? "") + (post.item?.content ?? "") + (post.item?.description ?? ""),
+            // as far as i can tell posts don't have names
+            name: MISSING_NAME,
+            url: `${POST_URL_PREFIX}${card.desc.dynamic_id_str}`,
+            id: new PlatformID(PLATFORM, card.desc.dynamic_id_str, plugin.config.id),
+            author,
+            datetime: Number(card.desc.timestamp)
+        });
+    });
+}
+class ChannelVideoResultsPager extends ContentPager {
+    next_page;
+    page_size;
+    space_id;
+    query;
+    order;
+    space_info;
+    constructor(query, space_id, initial_page, page_size, order) {
+        let space_info = get_local_storage_cache().space_cache.get(space_id);
+        if (space_info === undefined) {
+            const requests = [{
+                    request(builder) { return space_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }, {
+                    request(builder) { return fan_count_request(space_id, builder); },
+                    process(response) { return JSON.parse(response.body); }
+                }];
+            const [space, fan_count_response] = execute_requests(requests);
+            if (space.code !== 0) {
+                throw new ScriptException("Failed to load space info");
+            }
+            space_info = {
+                num_fans: fan_count_response.data.follower,
+                name: space.data.name,
+                face: space.data.face,
+                live_room: space.data.live_room === null ? null : {
+                    title: space.data.live_room.title,
+                    roomid: space.data.live_room.roomid,
+                    live_status: space.data.live_room.liveStatus === 1,
+                    cover: space.data.live_room.cover, watched_show: {
+                        num: space.data.live_room.watched_show.num
+                    }
+                }
+            };
+            get_local_storage_cache().space_cache.set(space_id, space_info);
+        }
+        const local_search_response = JSON.parse(space_videos_request(space_id, initial_page, page_size, query, order).body);
+        if (local_search_response.code === -352) {
+            throw new ScriptException("rate limited");
+        }
+        const search_response = local_search_response;
+        const more = search_response.data.page.count > initial_page * page_size;
+        super(format_space_videos(search_response, space_id, space_info), more);
+        this.next_page = initial_page + 1;
+        this.page_size = page_size;
+        this.space_id = space_id;
+        this.query = query;
+        this.order = order;
+        this.space_info = space_info;
+    }
+    nextPage() {
+        const search_response = JSON.parse(space_videos_request(this.space_id, this.next_page, this.page_size, this.query, this.order).body);
+        if (search_response.code === -352) {
+            throw new ScriptException("rate limited");
+        }
+        this.results = format_space_videos(search_response, this.space_id, this.space_info);
+        this.hasMore = search_response.data.page.count > this.next_page * this.page_size;
+        this.next_page += 1;
+        return this;
+    }
+    hasMorePagers() {
+        return this.hasMore;
+    }
+}
+function getChannelPlaylists(url) {
+    const space_id = parse_space_url(url);
+    let space_info = get_local_storage_cache().space_cache.get(space_id);
+    let space_favorites_response;
+    if (space_info === undefined) {
+        const requests = [
+            {
+                request(builder) { return space_favorites_request(space_id, builder); },
+                process(response) { return JSON.parse(response.body); }
+            }, {
+                request(builder) { return space_request(space_id, builder); },
+                process(response) { return JSON.parse(response.body); }
+            }, {
+                request(builder) { return fan_count_request(space_id, builder); },
+                process(response) { return JSON.parse(response.body); }
+            }
+        ];
+        const results = execute_requests(requests);
+        const space = results[1];
+        if (space.code !== 0) {
+            trace("Failed loading space info");
+            return new PlaylistPager([], false);
+        }
+        space_info = {
+            num_fans: results[2].data.follower,
+            name: space.data.name,
+            face: space.data.face,
+            live_room: space.data.live_room === null ? null : {
+                title: space.data.live_room.title,
+                roomid: space.data.live_room.roomid,
+                live_status: space.data.live_room.liveStatus === 1,
+                cover: space.data.live_room.cover, watched_show: {
+                    num: space.data.live_room.watched_show.num
+                }
+            }
+        };
+        get_local_storage_cache().space_cache.set(space_id, space_info);
+        space_favorites_response = results[0];
+    }
+    else {
+        space_favorites_response = JSON.parse(space_favorites_request(space_id).body);
+    }
+    const formatted_favorites = format_space_favorites(space_favorites_response, space_id, space_info);
+    const favorites_pager = new PlaylistPager(formatted_favorites, false);
+    const collections_pager = new SpaceCollectionsContentPager(space_id, 1, 20);
+    const courses_pager = new SpaceCoursesContentPager(space_id, 1, 15);
+    // const bangumi_pager_1 = new SpaceBangumiContentPager(space_id, 1, 24, 1)
+    // const bangumi_pager_2 = new SpaceBangumiContentPager(space_id, 1, 24, 2)
+    return new CompositePlaylistPager([
+        // bangumi_pager_1, bangumi_pager_2,
+        favorites_pager, collections_pager, courses_pager
+    ]);
+}
+
 // TODO when we load comments we actually download all the replies.
 // we should cache them so that when getSubComments is called we don't have to make any networks requests
 function getComments(url) {
@@ -3418,6 +3786,7 @@ function format_comments(comments_response, context_url, oid, type, include_pinn
     if (include_pinned_comment && comments_response.data.top.upper !== null) {
         replies.unshift(comments_response.data.top.upper);
     }
+    const local_storage_cache = get_local_storage_cache();
     const comments = replies.map(function (data) {
         const author_id = new PlatformID(PLATFORM, data.member.mid.toString(), plugin.config.id);
         return new PlatformComment({
@@ -3514,22 +3883,23 @@ function get_replies(oid, root_rpid, type, page, page_size) {
  * @returns
  */
 function format_replies(comment_data, type, oid, context_url) {
-    const comments = comment_data.data.replies.map(function (comment) {
-        if (comment.replies.length !== 0) {
-            // these could be supported but as far as we understand they do not exist on BiliBili
-            throw new ScriptException("unsupported sub sub comments");
+    const local_storage_cache = get_local_storage_cache();
+    const comments = comment_data.data.replies.flatMap(function (comment) {
+        if (comment.replies?.length) {
+            trace(`unexpected sub-sub-comments on rpid ${comment.rpid}, skipping`);
+            return [];
         }
         const author_id = new PlatformID(PLATFORM, comment.member.mid.toString(), plugin.config.id);
-        return new PlatformComment({
-            author: new PlatformAuthorLink(author_id, comment.member.uname, `${SPACE_URL_PREFIX}${comment.member.mid}`, comment.member.avatar, local_storage_cache.space_cache.get(comment.member.mid)?.num_fans),
-            message: comment.content.message,
-            rating: new RatingLikes(comment.like),
-            // as far as we know BiliBili doesn't support subsubcomments
-            replyCount: 0,
-            date: comment.ctime,
-            contextUrl: context_url,
-            context: { oid: oid.toString(), rpid: comment.rpid.toString(), type }
-        });
+        return [new PlatformComment({
+                author: new PlatformAuthorLink(author_id, comment.member.uname, `${SPACE_URL_PREFIX}${comment.member.mid}`, comment.member.avatar, local_storage_cache.space_cache.get(comment.member.mid)?.num_fans),
+                message: comment.content.message,
+                rating: new RatingLikes(comment.like),
+                // as far as we know BiliBili doesn't support subsubcomments
+                replyCount: 0,
+                date: comment.ctime,
+                contextUrl: context_url,
+                context: { oid: oid.toString(), rpid: comment.rpid.toString(), type }
+            })];
     });
     return comments;
 }
@@ -3557,21 +3927,28 @@ function getLiveChatWindow(url) {
         removeElements: [".head-info", ".bili-btn-warp", "#app__player-area"]
     };
 }
-//#endregion
-//#region user
+
 function getUserSubscriptions() {
     if (!bridge.isLoggedIn()) {
         throw new ScriptException("unreachable");
     }
     const nav_response = JSON.parse(nav_request(true).body);
     const subscriptions = [];
-    let total = Number.MAX_SAFE_INTEGER;
+    let total_pages = null;
     let page = 1;
     const page_size = 20;
-    while (total > page * page_size) {
-        const subscriptions_response = JSON.parse(user_subscriptions_request(nav_response.data.mid, page, 20).body);
-        total = subscriptions_response.data.total;
-        subscriptions.push(...subscriptions_response.data.list.map(function (subscription) { return `${SPACE_URL_PREFIX}${subscription.mid}`; }));
+    while (total_pages === null || page <= total_pages) {
+        try {
+            const subscriptions_response = JSON.parse(user_subscriptions_request(nav_response.data.mid, page, page_size).body);
+            total_pages = Math.ceil(subscriptions_response.data.total / page_size);
+            subscriptions.push(...subscriptions_response.data.list.map(function (subscription) { return `${SPACE_URL_PREFIX}${subscription.mid}`; }));
+        }
+        catch {
+            trace(`Failed to load subscriptions page ${page}`, { showToast: true });
+            if (total_pages === null) {
+                break;
+            }
+        }
         page += 1;
     }
     return subscriptions;
@@ -3583,12 +3960,11 @@ function user_subscriptions_request(mid, page, page_size, builder) {
         pn: page.toString(),
         ps: page_size.toString()
     };
-    const runner = builder === undefined ? local_http : builder;
+    const runner = local_http ;
     const url = create_url(following_url, params).toString();
     const now = Date.now();
-    // use the authenticated client so logged in users can view their subscriptions even if they are private
     const result = runner.GET(url, {}, true);
-    if (builder === undefined) {
+    {
         log_network_call(now);
     }
     return result;
@@ -3616,372 +3992,39 @@ function getUserPlaylists() {
     }
     return playlists;
 }
-//#endregion
-//#region utilities
-// TODO this structure isn't ideal because each pager will make http requests
-// it would be ideal if all of those http requests were combined into a single batch request
-// we could still reuse the code somehow but it will be trickier
-class CompositeContentPager extends ContentPager {
-    pagers;
-    constructor(pagers) {
-        const results = interleave(pagers.map((pager) => pager.results));
-        const no_more_results = pagers.every((pager) => !pager.hasMore);
-        super(results, !no_more_results);
-        this.pagers = pagers;
-    }
-    nextPage() {
-        this.pagers = this.pagers.flatMap((pager) => {
-            if (pager.hasMore) {
-                pager.nextPage();
-                return pager;
-            }
-            return [];
-        });
-        const results = interleave(this.pagers.map((pager) => pager.results));
-        const no_more_results = this.pagers.every((pager) => !pager.hasMore);
-        this.results = results;
-        this.hasMore = !no_more_results;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
-    }
-}
-class CompositePlaylistPager extends PlaylistPager {
-    pagers;
-    constructor(pagers) {
-        const results = interleave(pagers.map((pager) => pager.results));
-        const no_more_results = pagers.every((pager) => !pager.hasMore);
-        super(results, !no_more_results);
-        this.pagers = pagers;
-    }
-    nextPage() {
-        this.pagers = this.pagers.flatMap((pager) => {
-            if (pager.hasMore) {
-                pager.nextPage();
-                return pager;
-            }
-            return [];
-        });
-        const results = interleave(this.pagers.map((pager) => pager.results));
-        const no_more_results = this.pagers.every((pager) => !pager.hasMore);
-        this.results = results;
-        this.hasMore = !no_more_results;
-        return this;
-    }
-    hasMorePagers() {
-        return this.hasMore;
+
+const local_source = {
+    enable,
+    disable,
+    saveState,
+    getHome,
+    searchSuggestions,
+    search,
+    getSearchCapabilities,
+    isContentDetailsUrl,
+    getContentDetails,
+    isChannelUrl,
+    getChannel,
+    getChannelContents,
+    getChannelCapabilities,
+    searchChannelContents,
+    getSearchChannelContentsCapabilities,
+    getChannelPlaylists,
+    searchChannels,
+    getComments,
+    getSubComments,
+    isPlaylistUrl,
+    getPlaylist,
+    searchPlaylists,
+    getLiveChatWindow,
+    getUserPlaylists,
+    getUserSubscriptions
+};
+init_source(local_source);
+function init_source(local_source) {
+    for (const method_key of Object.keys(local_source)) {
+        // @ts-expect-error assign to readonly constant source object
+        source[method_key] = local_source[method_key];
     }
 }
-function log_passthrough(value) {
-    log(value);
-    return value;
-}
-function assert_exhaustive(value, exception_message) {
-    log(["BiliBili log:", value]);
-    if (exception_message !== undefined) {
-        return new ScriptException(exception_message);
-    }
-    return;
-}
-function string_to_bytes(str) {
-    const result = [];
-    for (let i = 0; i < str.length; i++) {
-        result.push(str.charCodeAt(i));
-    }
-    return new Uint8Array(result);
-}
-function get_random_int_inclusive(min, max) {
-    const minCeiled = Math.ceil(min);
-    const maxFloored = Math.floor(max);
-    return Math.floor(Math.random() * (maxFloored - minCeiled + 1) + minCeiled); // The maximum is inclusive and the minimum is inclusive
-}
-/**
- * Parses a time in minutes and seconds into a unix epoch timestamp
- * @param minutes_seconds "20:45"
- * @returns
- */
-function parse_minutes_seconds(minutes_seconds) {
-    const parsed_length = minutes_seconds.match(/^(\d+):(\d+)/);
-    if (parsed_length === null) {
-        throw new ScriptException("unreachable regex error");
-    }
-    const minutes = parsed_length[1];
-    const seconds = parsed_length[2];
-    if (minutes === undefined || seconds === undefined) {
-        throw new ScriptException("unreachable regex error");
-    }
-    const duration = parseInt(minutes) * 60 + parseInt(seconds);
-    return duration;
-}
-/**
- * Converts subtitle data to the WebVTT format
- * @param subtitles_data
- * @param name
- * @returns
- */
-function convert_subtitles(subtitles_data, name) {
-    let text = `WEBVTT ${name}\n`;
-    text += "\n";
-    for (const item of subtitles_data.body) {
-        text += `${item.sid}\n`;
-        text += `${seconds_to_WebVTT_timestamp(item.from)} --> ${seconds_to_WebVTT_timestamp(item.to)}\n`;
-        text += `${item.content}\n`;
-        text += "\n";
-    }
-    return text;
-}
-/**
- * Converts seconds to the timestamp format used in WebVTT
- * @param seconds
- * @returns
- */
-function seconds_to_WebVTT_timestamp(seconds) {
-    return new Date(seconds * 1000).toISOString().substring(11, 23);
-}
-function interleave(arrays) {
-    const maxLength = Math.max(...arrays.map(arr => arr.length));
-    const result = [];
-    for (let i = 0; i < maxLength; i++) {
-        arrays.forEach((array) => {
-            if (i < array.length) {
-                const val = array[i];
-                if (val === undefined) {
-                    throw new ScriptException("unreachable");
-                }
-                result.push(val);
-            }
-        });
-    }
-    return result;
-}
-/**
- * Interleaves two arrays starting with values from the longer array or from a if a and b are the same length
- * @param a
- * @param b
- * @returns
- */
-function interleave_two(a, b) {
-    const [first, second] = b.length > a.length ? [b, a] : [a, b];
-    return first.flatMap(function (a_value, index) {
-        const b_value = second[index];
-        if (second[index] === undefined) {
-            return a_value;
-        }
-        return b_value !== undefined ? [a_value, b_value] : a_value;
-    });
-}
-function assert_never(value) {
-    log(value);
-}
-function log_network_call(before_run_timestamp) {
-    trace(`made 1 network request taking ${Date.now() - before_run_timestamp} milliseconds`);
-}
-function create_signed_url(base_url, params, special_params) {
-    const augmented_params = special_params === undefined ? {
-        ...params,
-        // timestamp
-        wts: Math.round(Date.now() / 1e3).toString(),
-        // device fingerprint values
-        dm_img_inter: local_state.dm_img_inter,
-        dm_img_str: local_state.dm_img_str,
-        dm_cover_img_str: local_state.dm_cover_img_str,
-        dm_img_list: "[]",
-    } : {
-        ...params,
-        // timestamp
-        wts: special_params.wts.toString(),
-        // device fingerprint values
-        dm_img_inter: special_params.dm_img_inter,
-        dm_img_str: special_params.dm_img_str,
-        dm_cover_img_str: special_params.dm_cover_img_str,
-        dm_img_list: special_params.dm_img_list,
-    };
-    const sorted_query_string = Object
-        .entries(augmented_params)
-        .sort(function (a, b) { return a[0].localeCompare(b[0]); })
-        .map(function ([name, value]) {
-        return `${name}=${encodeURIComponent(value)}`;
-    })
-        .join("&");
-    const w_rid = local_utility.md5String(sorted_query_string + local_state.mixin_key);
-    return new URL(`${base_url}?${sorted_query_string}&w_rid=${w_rid}`);
-}
-function create_url(base_url, params) {
-    const url = new URL(base_url);
-    for (const [name, value] of Object.entries(params)) {
-        url.searchParams.set(name, value);
-    }
-    return url;
-}
-function trace(msg) {
-    if (local_settings?.verboseNotifications) {
-        bridge.toast(msg);
-    }
-    log(msg);
-}
-function session_cookie() {
-    return `buvid3=${local_state.buvid3}; buvid4=${local_state.buvid4}; buvid_fp=${local_state.buvid_fp}; b_nut=${local_state.b_nut}`;
-}
-/**
- * Execute requests in parallel processes each of the results and return a tuple of results
- * @param requests
- * @returns
- */
-function execute_requests(requests) {
-    const batch = local_http.batch();
-    for (const request of requests) {
-        if (request !== undefined) {
-            request.request(batch);
-        }
-    }
-    const now = Date.now();
-    const responses = batch.execute();
-    trace(`made ${responses.length} network request(s) in parallel taking ${Date.now() - now} milliseconds`);
-    switch (requests.length) {
-        case 2: {
-            const response_0 = responses[0];
-            const response_1 = responses[1];
-            if (response_0 === undefined || response_1 === undefined) {
-                throw new ScriptException("unreachable");
-            }
-            return [requests[0].process(response_0), requests[1].process(response_1)];
-        }
-        case 3: {
-            const response_0 = responses[0];
-            const response_1 = responses[1];
-            const response_2 = responses[2];
-            if (response_0 === undefined || response_1 === undefined || response_2 === undefined) {
-                throw new ScriptException("unreachable");
-            }
-            return [requests[0].process(response_0), requests[1].process(response_1), requests[2].process(response_2)];
-        }
-        case 4: {
-            const response_0 = responses[0];
-            const response_1 = responses[1];
-            const response_2 = responses[2];
-            const response_3 = responses[3];
-            if (response_0 === undefined || response_1 === undefined || response_2 === undefined || response_3 === undefined) {
-                throw new ScriptException("unreachable");
-            }
-            return [
-                requests[0].process(response_0),
-                requests[1].process(response_1),
-                requests[2].process(response_2),
-                requests[3].process(response_3)
-            ];
-        }
-        case 5: {
-            let next_response = 0;
-            let result_0;
-            let result_1;
-            let result_2;
-            let result_3;
-            let result_4;
-            if (requests[0] === undefined) {
-                result_0 = undefined;
-            }
-            else {
-                const response = responses[next_response];
-                if (response === undefined) {
-                    throw new ScriptException("unreachable");
-                }
-                result_0 = requests[0].process(response);
-                next_response += 1;
-            }
-            if (requests[1] === undefined) {
-                result_1 = undefined;
-            }
-            else {
-                const response = responses[next_response];
-                if (response === undefined) {
-                    throw new ScriptException("unreachable");
-                }
-                result_1 = requests[1].process(response);
-                next_response += 1;
-            }
-            if (requests[2] === undefined) {
-                result_2 = undefined;
-            }
-            else {
-                const response = responses[next_response];
-                if (response === undefined) {
-                    throw new ScriptException("unreachable");
-                }
-                result_2 = requests[2].process(response);
-                next_response += 1;
-            }
-            if (requests[3] === undefined) {
-                result_3 = undefined;
-            }
-            else {
-                const response = responses[next_response];
-                if (response === undefined) {
-                    throw new ScriptException("unreachable");
-                }
-                result_3 = requests[3].process(response);
-                next_response += 1;
-            }
-            if (requests[4] === undefined) {
-                result_4 = undefined;
-            }
-            else {
-                const response = responses[next_response];
-                if (response === undefined) {
-                    throw new ScriptException("unreachable");
-                }
-                result_4 = requests[4].process(response);
-                next_response += 1;
-            }
-            return [result_0, result_1, result_2, result_3, result_4];
-        }
-        case 6: {
-            const response_0 = responses[0];
-            const response_1 = responses[1];
-            const response_2 = responses[2];
-            const response_3 = responses[3];
-            const response_4 = responses[4];
-            const response_5 = responses[5];
-            if (response_0 === undefined || response_1 === undefined || response_2 === undefined || response_3 === undefined || response_4 === undefined || response_5 === undefined) {
-                throw new ScriptException("unreachable");
-            }
-            return [
-                requests[0].process(response_0),
-                requests[1].process(response_1),
-                requests[2].process(response_2),
-                requests[3].process(response_3),
-                requests[4].process(response_4),
-                requests[5].process(response_5)
-            ];
-        }
-        case 7: {
-            const response_0 = responses[0];
-            const response_1 = responses[1];
-            const response_2 = responses[2];
-            const response_3 = responses[3];
-            const response_4 = responses[4];
-            const response_5 = responses[5];
-            const response_6 = responses[6];
-            if (response_0 === undefined || response_1 === undefined || response_2 === undefined || response_3 === undefined || response_4 === undefined || response_5 === undefined || response_6 === undefined) {
-                throw new ScriptException("unreachable");
-            }
-            return [
-                requests[0].process(response_0),
-                requests[1].process(response_1),
-                requests[2].process(response_2),
-                requests[3].process(response_3),
-                requests[4].process(response_4),
-                requests[5].process(response_5),
-                requests[6].process(response_6)
-            ];
-        }
-        default:
-            throw assert_exhaustive(requests, "unreachable");
-    }
-}
-//#endregion
-console.log(assert_never, log_passthrough);
-// export statements are removed during build step
-// used for unit testing in BiliBiliScript.test.ts
-// export { interleave_two, getMixinKey, mixin_constant_request, process_mixin_constant, load_video_details, create_signed_url, nav_request, process_wbi_keys, init_local_storage, log_passthrough, assert_never };
 //# sourceMappingURL=BiliBiliScript.js.map
