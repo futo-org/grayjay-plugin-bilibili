@@ -876,8 +876,8 @@ export function load_video_details(video_id: string, is_logged_in: boolean = fal
     if (cid === undefined) {
         const detail_response: VideoDetailResponse = JSON.parse(video_detail_request(video_id).body)
 
-        if(detail_response.code == -404) {
-            throw new UnavailableException("Invalid video URL or the video has been removed")
+        if (detail_response.code !== 0) {
+            throw new UnavailableException(`Video unavailable (code: ${detail_response.code})`)
         }
 
         if (is_logged_in) {

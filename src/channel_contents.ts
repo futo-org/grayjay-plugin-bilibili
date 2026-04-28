@@ -71,24 +71,25 @@ export function getChannelContents(
     order: Order | null,
     filters: FilterQuery<FilterGroupIDs> | null
 ) {
-    if (type === null) {
+    if (!type) {
         type = Type.Feed.Mixed
     }
-    if (filters !== null) {
+    if (filters) {
         throw new ScriptException("unreachable")
     }
-    if (order !== null && type !== Type.Feed.Videos) {
+    if (order && type !== Type.Feed.Videos) {
         trace("order only applies to videos")
     }
 
     const space_id = parse_space_url(url)
+    const effective_order = order || Type.Order.Chronological
 
     switch (type) {
         case Type.Feed.Videos:
-            return new SpaceVideosContentPager(space_id, 1, 25, order === null ? Type.Order.Chronological : order)
+            return new SpaceVideosContentPager(space_id, 1, 25, effective_order)
         case Type.Feed.Mixed: {
             const posts_pager = new SpacePostsContentPager(space_id)
-            const videos_pager = new SpaceVideosContentPager(space_id, 1, 25, order === null ? Type.Order.Chronological : order)
+            const videos_pager = new SpaceVideosContentPager(space_id, 1, 25, effective_order)
             const live_pager = get_space_live_pager(space_id)
             return new CompositeContentPager([live_pager, videos_pager, posts_pager])
         }
@@ -923,21 +924,19 @@ export function getSearchChannelContentsCapabilities() {
     )
 }
 export function searchChannelContents(space_url: string, query: string, type: ChannelSearchTypeCapabilities | null, order: Order | null, filters: FilterQuery<FilterGroupIDs> | null) {
-    if (type === null) {
+    if (!type) {
         type = Type.Feed.Mixed
     }
-    if (order === null) {
+    if (!order) {
         order = Type.Order.Chronological
     }
-    if (filters !== null && Object.keys(filters).length !== 0) {
+    if (filters && Object.keys(filters).length !== 0) {
         throw new ScriptException("unreachable")
     }
     const space_id = parse_space_url(space_url)
 
     const page_size = 30 as const
     const initial_page = 1 as const
-
-    order = order === null ? Type.Order.Chronological : order
 
     switch (type) {
         case Type.Feed.Mixed: {

@@ -373,7 +373,7 @@ export type FavoritesResponse = {
                 readonly name: string
                 readonly face: string
             }
-        }[]
+        }[] | null
         readonly has_more: boolean
     }
 }

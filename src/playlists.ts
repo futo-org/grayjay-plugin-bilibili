@@ -568,6 +568,10 @@ export class FavoritesContentsPager extends VideoPager {
     }
 }
 export function format_favorites_videos(favorites_response: FavoritesResponse): PlatformVideo[] {
+    if (!favorites_response.data?.medias) {
+        log("WARNING: favorites response has no data or medias: " + JSON.stringify(favorites_response))
+        return []
+    }
     const videos = favorites_response.data.medias.map(function (video) {
         const url = `${VIDEO_URL_PREFIX}${video.bvid}`
         const video_id = new PlatformID(PLATFORM, video.bvid, plugin.config.id)

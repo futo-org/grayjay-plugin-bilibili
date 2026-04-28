@@ -468,7 +468,7 @@ function parse_content_details_url(url) {
         if (redirect_url !== undefined) {
             return parse_content_details_url(redirect_url);
         }
-        content_type = "video/";
+        throw new ScriptException(`failed to resolve b23.tv short URL: ${url}`);
     }
     // handle weird url format
     if (content_type === "video/" && /^av[0-9]{15}$/.test(content_id)) {
@@ -1458,8 +1458,8 @@ function load_video_details(video_id, is_logged_in = false) {
     const cid = get_local_storage_cache().cid_cache.get(video_id);
     if (cid === undefined) {
         const detail_response = JSON.parse(video_detail_request(video_id).body);
-        if (detail_response.code == -404) {
-            throw new UnavailableException("Invalid video URL or the video has been removed");
+        if (detail_response.code !== 0) {
+            throw new UnavailableException(`Video unavailable (code: ${detail_response.code})`);
         }
         if (is_logged_in) {
             const requests = [
@@ -2083,6 +2083,10 @@ class FavoritesContentsPager extends VideoPager {
     }
 }
 function format_favorites_videos(favorites_response) {
+    if (!favorites_response.data?.medias) {
+        log("WARNING: favorites response has no data or medias: " + JSON.stringify(favorites_response));
+        return [];
+    }
     const videos = favorites_response.data.medias.map(function (video) {
         const url = `${VIDEO_URL_PREFIX}${video.bvid}`;
         const video_id = new PlatformID(PLATFORM, video.bvid, plugin.config.id);
@@ -2230,13 +2234,13 @@ function getSearchCapabilities() {
         ], false, "DURATION_FILTER")]);
 }
 function search(query, type, order, filters) {
-    if (type === null) {
+    if (!type) {
         type = Type.Feed.Mixed;
     }
     const query_order = (function (order) {
+        if (!order)
+            return undefined;
         switch (order) {
-            case null:
-                return undefined;
             case Type.Order.Chronological:
                 return "pubdate";
             case Type.Order.Views:
@@ -2248,7 +2252,7 @@ function search(query, type, order, filters) {
         }
     })(order);
     const duration = (function (filters) {
-        if (filters === null) {
+        if (!filters) {
             return undefined;
         }
         const filter = filters["DURATION_FILTER"];
@@ -2751,22 +2755,23 @@ function getChannelCapabilities() {
     ], []);
 }
 function getChannelContents(url, type, order, filters) {
-    if (type === null) {
+    if (!type) {
         type = Type.Feed.Mixed;
     }
-    if (filters !== null) {
+    if (filters) {
         throw new ScriptException("unreachable");
     }
-    if (order !== null && type !== Type.Feed.Videos) {
+    if (order && type !== Type.Feed.Videos) {
         trace("order only applies to videos");
     }
     const space_id = parse_space_url(url);
+    const effective_order = order || Type.Order.Chronological;
     switch (type) {
         case Type.Feed.Videos:
-            return new SpaceVideosContentPager(space_id, 1, 25, order === null ? Type.Order.Chronological : order);
+            return new SpaceVideosContentPager(space_id, 1, 25, effective_order);
         case Type.Feed.Mixed: {
             const posts_pager = new SpacePostsContentPager(space_id);
-            const videos_pager = new SpaceVideosContentPager(space_id, 1, 25, order === null ? Type.Order.Chronological : order);
+            const videos_pager = new SpaceVideosContentPager(space_id, 1, 25, effective_order);
             const live_pager = get_space_live_pager(space_id);
             return new CompositeContentPager([live_pager, videos_pager, posts_pager]);
         }
@@ -3439,19 +3444,18 @@ function getSearchChannelContentsCapabilities() {
     return new ResultCapabilities([Type.Feed.Mixed], [Type.Order.Chronological, Type.Order.Views, Type.Order.Favorites], []);
 }
 function searchChannelContents(space_url, query, type, order, filters) {
-    if (type === null) {
+    if (!type) {
         type = Type.Feed.Mixed;
     }
-    if (order === null) {
+    if (!order) {
         order = Type.Order.Chronological;
     }
-    if (filters !== null && Object.keys(filters).length !== 0) {
+    if (filters && Object.keys(filters).length !== 0) {
         throw new ScriptException("unreachable");
     }
     const space_id = parse_space_url(space_url);
     const page_size = 30;
     const initial_page = 1;
-    order = order === null ? Type.Order.Chronological : order;
     switch (type) {
         case Type.Feed.Mixed: {
             const posts_pager = new ChannelPostsResultsPager(query, space_id, initial_page, page_size);

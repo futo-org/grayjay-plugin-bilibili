@@ -55,11 +55,6 @@ export class CompositePlaylistPager extends PlaylistPager {
     }
 }
 
-export function log_passthrough<T>(value: T): T {
-    log(value)
-    return value
-}
-
 export function assert_exhaustive(value: never): void
 export function assert_exhaustive(value: never, exception_message: string): ScriptException
 export function assert_exhaustive(value: never, exception_message?: string): ScriptException | undefined {
@@ -162,10 +157,6 @@ export function interleave_two<T, U>(a: T[], b: U[]): Array<T | U> {
         }
         return b_value !== undefined ? [a_value, b_value] : a_value
     })
-}
-
-export function assert_never(value: never) {
-    log(value)
 }
 
 export function log_network_call(before_run_timestamp: number) {
@@ -513,7 +504,7 @@ export function parse_content_details_url(url: string) {
         if (redirect_url !== undefined) {
             return parse_content_details_url(redirect_url)
         }
-        content_type = "video/"
+        throw new ScriptException(`failed to resolve b23.tv short URL: ${url}`)
     }
 
     // handle weird url format

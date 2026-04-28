@@ -86,14 +86,13 @@ export function getSearchCapabilities() {
     )
 }
 export function search(query: string, type: SearchTypeCapabilities | null, order: Order | null, filters: FilterQuery<FilterGroupIDs> | null) {
-    if (type === null) {
+    if (!type) {
         type = Type.Feed.Mixed
     }
 
     const query_order: OrderOptions | undefined = (function (order) {
+        if (!order) return undefined
         switch (order) {
-            case null:
-                return undefined
             case Type.Order.Chronological:
                 return "pubdate"
             case Type.Order.Views:
@@ -106,7 +105,7 @@ export function search(query: string, type: SearchTypeCapabilities | null, order
     })(order)
 
     const duration = (function (filters) {
-        if (filters === null) {
+        if (!filters) {
             return undefined
         }
 
