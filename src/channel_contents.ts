@@ -661,7 +661,9 @@ export function space_videos_request(space_id: number, page: number, page_size: 
 
         const status = result.code as number
         if ((status === 412 || status === 429 || status >= 500) && attempt < MAX_ATTEMPTS) {
-            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying`)
+            const delay = attempt * 1000
+            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying in ${delay}ms`)
+            bridge.sleep(delay)
             continue
         }
 

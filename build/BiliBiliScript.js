@@ -3245,7 +3245,9 @@ function space_videos_request(space_id, page, page_size, keyword, order, builder
         }
         const status = result.code;
         if ((status === 412 || status === 429 || status >= 500) && attempt < MAX_ATTEMPTS) {
-            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying`);
+            const delay = attempt * 1000;
+            trace(`space_videos_request attempt ${attempt} failed (HTTP ${status}), retrying in ${delay}ms`);
+            bridge.sleep(delay);
             continue;
         }
         if (IS_IMPERSONATION_AVAILABLE && httpimp !== undefined) {
