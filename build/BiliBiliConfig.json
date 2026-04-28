@@ -47,6 +47,13 @@
             "description": "Show toast notifications for plugin trace messages and failed requests.",
             "type": "Boolean",
             "default": "false"
+        },
+        {
+            "variable": "multipartNextOnlyRecommendations",
+            "name": "Next Multi-part Videos Only",
+            "description": "For multi-part videos, only show later parts in recommendations and exclude unrelated videos.",
+            "type": "Boolean",
+            "default": "true"
         }
     ],
     "changelog": {

@@ -219,6 +219,16 @@ export function create_url(base_url: string, params: Params): URL {
     return url
 }
 
+export function get_requested_video_page(url: string): number | undefined {
+    const page = new URL(url).searchParams.get("p")
+    if (page === null) {
+        return undefined
+    }
+
+    const parsed_page = parseInt(page)
+    return Number.isNaN(parsed_page) || parsed_page < 1 ? undefined : parsed_page
+}
+
 export function trace(msg: string, { showToast = false } = {}) {
     if (get_local_settings()?.verboseNotifications || showToast) {
         bridge.toast(msg)

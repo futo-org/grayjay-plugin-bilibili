@@ -6,8 +6,15 @@ import { string_to_bytes, get_random_int_inclusive, execute_requests, trace, log
 declare const IS_TESTING: boolean
 declare const httpimp: HTTP | undefined
 
+function normalize_settings(settings: Settings): PluginSettings {
+    return {
+        verboseNotifications: settings.verboseNotifications === true || settings.verboseNotifications === "true",
+        multipartNextOnlyRecommendations: settings.multipartNextOnlyRecommendations === true || settings.multipartNextOnlyRecommendations === "true"
+    }
+}
+
 export function enable(conf: SourceConfig, settings: Settings, savedState?: string | null) {
-    set_local_settings(settings as PluginSettings)
+    set_local_settings(normalize_settings(settings))
     if (IS_TESTING) {
         log("IS_TESTING true")
         log("logging configuration")

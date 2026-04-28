@@ -34,7 +34,7 @@
     "scripts": {
         "test": "node --experimental-transform-types --test 'src/**/*.test.ts'",
         "build": "rollup -c",
-        "build:watch": "rollup -c -w",
+        "dev": "rollup -c -w",
         "lint": "npx eslint ."
     }
 }
