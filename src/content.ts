@@ -442,46 +442,6 @@ export function get_video_details(content_type: ContentType, content_id: string,
                 video_info.data.View.owner.face,
                 video_info.data.Card.card.fans
             )
-            const related_videos = video_info.data.Related.map((video) => {
-                return new PlatformVideo({
-                    id: new PlatformID(PLATFORM, video.bvid, plugin.config.id),
-                    name: video.title,
-                    thumbnails: new Thumbnails([new Thumbnail(video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
-                    author: new PlatformAuthorLink(
-                        new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id),
-                        video.owner.name,
-                        `${SPACE_URL_PREFIX}${video_info.data.View.owner.mid}`,
-                        video.owner.face
-                    ),
-                    datetime: Number(video.pubdate),
-                    url: `${VIDEO_URL_PREFIX}${video.bvid}`,
-                    duration: video.duration,
-                    viewCount: video.stat.view,
-                    isLive: false,
-                    shareUrl: `${VIDEO_URL_PREFIX}${video.bvid}`,
-                })
-            })
-            const get_content_recommendations = is_multipart
-                ? function () {
-                    const next_only_recommendations = get_local_settings()?.multipartNextOnlyRecommendations === true
-                    const recommendation_plan = get_multipart_recommendation_plan(video_info.data.View.pages, target_page, next_only_recommendations)
-                    const part_videos = recommendation_plan.pages
-                        .map((page) => new PlatformVideo({
-                            id: new PlatformID(PLATFORM, `${video_id}:p${page.page}`, plugin.config.id),
-                            name: page.part,
-                            url: `${VIDEO_URL_PREFIX}${video_id}?p=${page.page}`,
-                            thumbnails: new Thumbnails([new Thumbnail(page.first_frame, HARDCODED_THUMBNAIL_QUALITY)]),
-                            author,
-                            duration: page.duration,
-                            viewCount: video_info.data.View.stat.view,
-                            isLive: false,
-                            shareUrl: `${VIDEO_URL_PREFIX}${video_id}?p=${page.page}`,
-                            datetime: Number(video_info.data.View.pubdate),
-                        }))
-
-                    return new VideoPager(recommendation_plan.includeRelatedVideos ? [...part_videos, ...related_videos] : part_videos, false)
-                }
-                : function () { return new VideoPager(related_videos, false) }
             const platform_video_details_def: IPlatformVideoDetailsDef = {
                 id: platform_video_ID,
                 name: target_page_info !== undefined
@@ -499,14 +459,14 @@ export function get_video_details(content_type: ContentType, content_id: string,
                 video: new UnMuxVideoSourceDescriptor(video_sources, audio_sources),
                 rating: new RatingLikes(video_info.data.View.stat.like),
                 shareUrl: video_url,
-                datetime: Number(video_info.data.View.pubdate),
-                getContentRecommendations: get_content_recommendations
+                datetime: Number(video_info.data.View.pubdate)
             }
-            if (subtitles === undefined) {
-                const details: PlatformContentDetails = new PlatformVideoDetails(platform_video_details_def)
-                return details
-            }
-            const details: PlatformContentDetails = new PlatformVideoDetails({ ...platform_video_details_def, subtitles })
+            const details: PlatformContentDetails = subtitles === undefined
+                ? new PlatformVideoDetails(platform_video_details_def)
+                : new PlatformVideoDetails({ ...platform_video_details_def, subtitles })
+                // @ts-expect-error attach getContentRecommendations post-construction so the desktop's PlatformVideoDetails constructor (which strips it from the def object) does not drop it
+                details.getContentRecommendations = () => build_video_content_recommendations(video_info, video_id, target_page)
+                //TODO: Desktop - support getContentRecommendations in PlatformVideoDetails construtor
             return details
         }
         default:
@@ -1008,12 +968,131 @@ export function subtitles_request(id: { bvid: string } | { aid: number }, cid: n
 }
 
 type MultipartPage = VideoDetailResponse["data"]["View"]["pages"][number]
+type UgcSeasonEpisode = NonNullable<VideoDetailResponse["data"]["View"]["ugc_season"]>["sections"][number]["episodes"][number]
 
 export function get_multipart_recommendation_plan(pages: readonly MultipartPage[], target_page: number, next_only_recommendations: boolean) {
     return {
         pages: pages.filter((page) => next_only_recommendations ? page.page > target_page : page.page !== target_page),
         includeRelatedVideos: !next_only_recommendations
     }
+}
+
+export function get_ugc_season_episodes(view: VideoDetailResponse["data"]["View"]): readonly UgcSeasonEpisode[] {
+    const season = view.ugc_season
+    if (season === undefined || season === null) {
+        return []
+    }
+    const sections = season.sections
+    if (!Array.isArray(sections)) {
+        return []
+    }
+    return sections.flatMap((section) => Array.isArray(section?.episodes) ? section.episodes : [])
+        .filter((episode): episode is UgcSeasonEpisode => episode !== null && episode !== undefined && typeof episode.bvid === "string" && episode.bvid.length > 0)
+}
+
+export function get_collection_recommendation_plan(episodes: readonly UgcSeasonEpisode[], current_bvid: string, next_only_recommendations: boolean) {
+    const current_index = episodes.findIndex((episode) => episode.bvid === current_bvid)
+    return {
+        episodes: episodes.filter((episode, index) => {
+            if (episode.bvid === current_bvid) {
+                return false
+            }
+            if (next_only_recommendations && current_index !== -1) {
+                return index > current_index
+            }
+            return true
+        }),
+        includeRelatedVideos: !next_only_recommendations
+    }
+}
+
+export function build_video_content_recommendations(video_info: VideoDetailResponse, video_id: string, target_page: number): VideoPager {
+    const view = video_info.data.View
+    const owner_mid = view.owner.mid
+    const author = new PlatformAuthorLink(
+        new PlatformID(PLATFORM, owner_mid.toString(), plugin.config.id),
+        view.owner.name,
+        `${SPACE_URL_PREFIX}${owner_mid}`,
+        view.owner.face,
+        video_info.data.Card.card.fans
+    )
+    const related_videos = (video_info.data.Related ?? []).map((video) => new PlatformVideo({
+        id: new PlatformID(PLATFORM, video.bvid, plugin.config.id),
+        name: video.title,
+        thumbnails: new Thumbnails([new Thumbnail(video.pic, HARDCODED_THUMBNAIL_QUALITY)]),
+        author: new PlatformAuthorLink(
+            new PlatformID(PLATFORM, video.owner.mid.toString(), plugin.config.id),
+            video.owner.name,
+            `${SPACE_URL_PREFIX}${owner_mid}`,
+            video.owner.face
+        ),
+        datetime: Number(video.pubdate),
+        url: `${VIDEO_URL_PREFIX}${video.bvid}`,
+        duration: video.duration,
+        viewCount: video.stat.view,
+        isLive: false,
+        shareUrl: `${VIDEO_URL_PREFIX}${video.bvid}`,
+    }))
+
+    const next_only_recommendations = get_local_settings()?.multipartNextOnlyRecommendations === true
+    const is_multipart = view.videos > 1
+
+    if (is_multipart) {
+        const recommendation_plan = get_multipart_recommendation_plan(view.pages, target_page, next_only_recommendations)
+        const part_videos = recommendation_plan.pages.map((page) => new PlatformVideo({
+            id: new PlatformID(PLATFORM, `${video_id}:p${page.page}`, plugin.config.id),
+            name: page.part,
+            url: `${VIDEO_URL_PREFIX}${video_id}?p=${page.page}`,
+            thumbnails: new Thumbnails([new Thumbnail(page.first_frame, HARDCODED_THUMBNAIL_QUALITY)]),
+            author,
+            duration: page.duration,
+            viewCount: view.stat.view,
+            isLive: false,
+            shareUrl: `${VIDEO_URL_PREFIX}${video_id}?p=${page.page}`,
+            datetime: Number(view.pubdate),
+        }))
+        return new VideoPager(recommendation_plan.includeRelatedVideos ? [...part_videos, ...related_videos] : part_videos, false)
+    }
+
+    const ugc_season_episodes = get_ugc_season_episodes(view)
+    if (ugc_season_episodes.length > 1) {
+        const recommendation_plan = get_collection_recommendation_plan(ugc_season_episodes, video_id, next_only_recommendations)
+        const episode_videos = recommendation_plan.episodes.map((episode) => {
+            const arc = episode.arc
+            const thumbnail_url = arc?.pic ?? view.pic
+            return new PlatformVideo({
+                id: new PlatformID(PLATFORM, episode.bvid, plugin.config.id),
+                name: episode.title ?? "",
+                url: `${VIDEO_URL_PREFIX}${episode.bvid}`,
+                thumbnails: new Thumbnails([new Thumbnail(thumbnail_url, HARDCODED_THUMBNAIL_QUALITY)]),
+                author,
+                duration: arc?.duration ?? episode.page?.duration ?? 0,
+                viewCount: arc?.stat?.view ?? 0,
+                isLive: false,
+                shareUrl: `${VIDEO_URL_PREFIX}${episode.bvid}`,
+                datetime: Number(arc?.pubdate ?? view.pubdate),
+            })
+        })
+        return new VideoPager(recommendation_plan.includeRelatedVideos ? [...episode_videos, ...related_videos] : episode_videos, false)
+    }
+
+    return new VideoPager(related_videos, false)
+}
+
+export function getContentRecommendations(url: string): VideoPager {
+    const target_page = get_requested_video_page(url) ?? 1
+    const { subdomain, content_type, content_id } = parse_content_details_url(url)
+
+    if (content_type === "video/" && (subdomain === "www." || subdomain === "m." || subdomain === "" || subdomain === "bilibili.tv")) {
+        const video_id = content_id
+        const video_info: VideoDetailResponse = JSON.parse(video_detail_request(video_id).body)
+        if (video_info.code === -404) {
+            throw new UnavailableException("Invalid video URL or the video has been removed")
+        }
+        return build_video_content_recommendations(video_info, video_id, target_page)
+    }
+
+    return new VideoPager([], false)
 }
 
 export function format_sources(play_data: PlayDataDash) {

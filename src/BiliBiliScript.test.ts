@@ -5,7 +5,7 @@ import "./BiliBiliScript.ts"
 
 import { getMixinKey, mixin_constant_request, process_mixin_constant, process_wbi_keys, nav_request, init_local_storage } from "./enable.ts"
 import { interleave_two, create_signed_url } from "./utilities.ts"
-import { get_multipart_recommendation_plan, load_video_details } from "./content.ts"
+import { get_collection_recommendation_plan, get_multipart_recommendation_plan, load_video_details } from "./content.ts"
 import { get_local_settings, set_local_settings } from "./state.ts"
 import type { Params, VideoDetailResponse } from "./types.ts"
 
@@ -16,6 +16,13 @@ const MULTIPART_PAGES_FIXTURE: VideoDetailResponse["data"]["View"]["pages"] = [
     { cid: 3, page: 3, part: "Part 3", duration: 60, first_frame: "https://example.com/3.jpg" },
     { cid: 4, page: 4, part: "Part 4", duration: 60, first_frame: "https://example.com/4.jpg" },
     { cid: 5, page: 5, part: "Part 5", duration: 60, first_frame: "https://example.com/5.jpg" }
+]
+type UgcSeasonEpisode = NonNullable<VideoDetailResponse["data"]["View"]["ugc_season"]>["sections"][number]["episodes"][number]
+const COLLECTION_EPISODES_FIXTURE: UgcSeasonEpisode[] = [
+    { id: 1, aid: 101, cid: 1001, bvid: "BV1aaaaaaaaa", title: "Episode 1", arc: { pic: "https://example.com/a.jpg", pubdate: 1700000000, duration: 600, stat: { view: 100 } } },
+    { id: 2, aid: 102, cid: 1002, bvid: "BV1bbbbbbbbb", title: "Episode 2", arc: { pic: "https://example.com/b.jpg", pubdate: 1700000100, duration: 600, stat: { view: 200 } } },
+    { id: 3, aid: 103, cid: 1003, bvid: "BV1cccccccccc", title: "Episode 3", arc: { pic: "https://example.com/c.jpg", pubdate: 1700000200, duration: 600, stat: { view: 300 } } },
+    { id: 4, aid: 104, cid: 1004, bvid: "BV1dddddddddd", title: "Episode 4", arc: { pic: "https://example.com/d.jpg", pubdate: 1700000300, duration: 600, stat: { view: 400 } } }
 ]
 
 describe("script module", { skip: false }, () => {
@@ -45,6 +52,18 @@ describe("script module", { skip: false }, () => {
         const recommendation_plan = get_multipart_recommendation_plan(MULTIPART_PAGES_FIXTURE, 3, false)
 
         assert.deepStrictEqual(recommendation_plan.pages.map((page) => page.page), [1, 2, 4, 5])
+        assert.strictEqual(recommendation_plan.includeRelatedVideos, true)
+    })
+    test("collection next-only setting excludes earlier episodes and related videos", { skip: false }, () => {
+        const recommendation_plan = get_collection_recommendation_plan(COLLECTION_EPISODES_FIXTURE, "BV1bbbbbbbbb", true)
+
+        assert.deepStrictEqual(recommendation_plan.episodes.map((episode) => episode.bvid), ["BV1cccccccccc", "BV1dddddddddd"])
+        assert.strictEqual(recommendation_plan.includeRelatedVideos, false)
+    })
+    test("collection recommendations include all other episodes and related videos by default", { skip: false }, () => {
+        const recommendation_plan = get_collection_recommendation_plan(COLLECTION_EPISODES_FIXTURE, "BV1bbbbbbbbb", false)
+
+        assert.deepStrictEqual(recommendation_plan.episodes.map((episode) => episode.bvid), ["BV1aaaaaaaaa", "BV1cccccccccc", "BV1dddddddddd"])
         assert.strictEqual(recommendation_plan.includeRelatedVideos, true)
     })
 })

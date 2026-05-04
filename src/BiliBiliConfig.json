@@ -7,7 +7,7 @@
     "sourceUrl": "https://plugins.grayjay.app/Bilibili/BiliBiliConfig.json",
     "repositoryUrl": "https://gitlab.futo.org/videostreaming/plugins/bilibili",
     "scriptUrl": "./BiliBiliScript.js",
-    "version": 33,
+    "version": 34,
     "iconUrl": "./BiliBiliIcon.png",
     "id": "cf8ea74d-ad9b-489e-a083-539b6aa8648c",
     "scriptSignature": "",
@@ -50,13 +50,17 @@
         },
         {
             "variable": "multipartNextOnlyRecommendations",
-            "name": "Next Multi-part Videos Only",
-            "description": "For multi-part videos, only show later parts in recommendations and exclude unrelated videos.",
+            "name": "Next Videos Only In Series",
+            "description": "For multi-part videos and videos in a creator's collection, only show later parts/episodes in recommendations and exclude unrelated videos.",
             "type": "Boolean",
             "default": "true"
         }
     ],
     "changelog": {
+        "34": [
+            "Fix: Content recommendations in desktop;",
+            "Improvement: Auto-detect when a video is part of a collection and show other episodes as recommendations;"
+        ],
         "33": [
             "Fix: Handle subscriptions import pagination and subscription page load failures gracefully;",
             "Fix: Loading comment replies;",

@@ -2,7 +2,7 @@ import type { BiliBiliSource } from "./types.ts"
 import { enable, disable, saveState } from "./enable.ts"
 import { getHome } from "./home.ts"
 import { searchSuggestions, search, getSearchCapabilities, searchPlaylists } from "./search.ts"
-import { isContentDetailsUrl, getContentDetails } from "./content.ts"
+import { isContentDetailsUrl, getContentDetails, getContentRecommendations } from "./content.ts"
 import { isChannelUrl, getChannel, searchChannels } from "./channel.ts"
 import { getChannelContents, getChannelCapabilities, searchChannelContents, getSearchChannelContentsCapabilities, getChannelPlaylists } from "./channel_contents.ts"
 import { isPlaylistUrl, getPlaylist } from "./playlists.ts"
@@ -19,6 +19,7 @@ const local_source: BiliBiliSource = {
     getSearchCapabilities,
     isContentDetailsUrl,
     getContentDetails,
+    getContentRecommendations,
     isChannelUrl,
     getChannel,
     getChannelContents,

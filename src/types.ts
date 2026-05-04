@@ -65,7 +65,6 @@ export type BiliBiliSource = Required<
             Settings
         >,
         "getPlaybackTracker"
-        | "getContentRecommendations"
         | "getShorts"
     >
 >
@@ -861,6 +860,38 @@ export type VideoDetailResponse = {
             readonly desc_v2: null | {
                 readonly raw_text: string
             }[]
+            readonly ugc_season?: {
+                readonly id: number
+                readonly title: string
+                readonly cover: string
+                readonly mid: number
+                readonly sections: {
+                    readonly season_id: number
+                    readonly id: number
+                    readonly title: string
+                    readonly episodes: {
+                        readonly id: number
+                        readonly aid: number
+                        readonly cid: number
+                        readonly bvid: string
+                        readonly title: string
+                        readonly arc: {
+                            readonly pic: string
+                            readonly pubdate: number
+                            readonly duration: number
+                            readonly stat: {
+                                readonly view: number
+                            }
+                        }
+                        readonly page?: {
+                            readonly cid: number
+                            readonly part: string
+                            readonly duration: number
+                            readonly first_frame?: string
+                        }
+                    }[]
+                }[]
+            }
         }
         readonly Card: {
             readonly card: {
