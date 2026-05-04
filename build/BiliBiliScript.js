@@ -1088,6 +1088,8 @@ function get_video_details(content_type, content_id, page_number) {
             const owner_id = video_info.data.View.owner.mid.toString();
             const is_multipart = video_info.data.View.videos > 1;
             const target_page_info = is_multipart ? video_info.data.View.pages[target_page - 1] : undefined;
+            const ugc_season_episodes = !is_multipart ? get_ugc_season_episodes(video_info.data.View) : [];
+            const is_in_collection = ugc_season_episodes.length > 1;
             const video_url = page_number !== undefined
                 ? `${VIDEO_URL_PREFIX}${video_id}?p=${page_number}`
                 : `${VIDEO_URL_PREFIX}${video_id}`;
@@ -1127,7 +1129,30 @@ function get_video_details(content_type, content_id, page_number) {
                     }));
                     return new VideoPager(recommendation_plan.includeRelatedVideos ? [...part_videos, ...related_videos] : part_videos, false);
                 }
-                : function () { return new VideoPager(related_videos, false); };
+                : is_in_collection
+                    ? function () {
+                        const next_only_recommendations = get_local_settings()?.multipartNextOnlyRecommendations === true;
+                        const recommendation_plan = get_collection_recommendation_plan(ugc_season_episodes, video_id, next_only_recommendations);
+                        const episode_videos = recommendation_plan.episodes
+                            .map((episode) => {
+                            const arc = episode.arc;
+                            const thumbnail_url = arc?.pic ?? video_info.data.View.pic;
+                            return new PlatformVideo({
+                                id: new PlatformID(PLATFORM, episode.bvid, plugin.config.id),
+                                name: episode.title ?? "",
+                                url: `${VIDEO_URL_PREFIX}${episode.bvid}`,
+                                thumbnails: new Thumbnails([new Thumbnail(thumbnail_url, HARDCODED_THUMBNAIL_QUALITY)]),
+                                author,
+                                duration: arc?.duration ?? episode.page?.duration ?? 0,
+                                viewCount: arc?.stat?.view ?? 0,
+                                isLive: false,
+                                shareUrl: `${VIDEO_URL_PREFIX}${episode.bvid}`,
+                                datetime: Number(arc?.pubdate ?? video_info.data.View.pubdate),
+                            });
+                        });
+                        return new VideoPager(recommendation_plan.includeRelatedVideos ? [...episode_videos, ...related_videos] : episode_videos, false);
+                    }
+                    : function () { return new VideoPager(related_videos, false); };
             const platform_video_details_def = {
                 id: platform_video_ID,
                 name: target_page_info !== undefined
@@ -1568,6 +1593,33 @@ function subtitles_request(id, cid, builder) {
 function get_multipart_recommendation_plan(pages, target_page, next_only_recommendations) {
     return {
         pages: pages.filter((page) => next_only_recommendations ? page.page > target_page : page.page !== target_page),
+        includeRelatedVideos: !next_only_recommendations
+    };
+}
+function get_ugc_season_episodes(view) {
+    const season = view.ugc_season;
+    if (season === undefined || season === null) {
+        return [];
+    }
+    const sections = season.sections;
+    if (!Array.isArray(sections)) {
+        return [];
+    }
+    return sections.flatMap((section) => Array.isArray(section?.episodes) ? section.episodes : [])
+        .filter((episode) => episode !== null && episode !== undefined && typeof episode.bvid === "string" && episode.bvid.length > 0);
+}
+function get_collection_recommendation_plan(episodes, current_bvid, next_only_recommendations) {
+    const current_index = episodes.findIndex((episode) => episode.bvid === current_bvid);
+    return {
+        episodes: episodes.filter((episode, index) => {
+            if (episode.bvid === current_bvid) {
+                return false;
+            }
+            if (next_only_recommendations && current_index !== -1) {
+                return index > current_index;
+            }
+            return true;
+        }),
         includeRelatedVideos: !next_only_recommendations
     };
 }
