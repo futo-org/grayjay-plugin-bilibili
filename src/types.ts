@@ -65,7 +65,6 @@ export type BiliBiliSource = Required<
             Settings
         >,
         "getPlaybackTracker"
-        | "getContentRecommendations"
         | "getShorts"
     >
 >
